@@ -44,19 +44,24 @@ def final_margin(board: tuple[int, ...], player: int) -> int:
 
 
 class NetPlayer:
-    """Plays from a learned value net, optionally with a shallow search.
+    """Plays from a learned value net, optionally with a shallow search (course chapter 7).
 
-    temperature > 0 picks moves at random weighted by how good they look,
-    which is what makes a weak level feel human rather than robotic.
+    Three knobs set the strength:
+        net           which checkpoint: early.npz (300 games) or final.npz (30,000)
+        search_depth  1 = score each move's result with the net (the training
+                      policy without epsilon); 4 = look 4 moves ahead first
+        temperature   0 = always the best-looking move; > 0 = sample moves,
+                      better ones more often (feels human rather than robotic)
     """
 
     def __init__(self, net: ValueNet, search_depth: int = 1, temperature: float = 0.0) -> None:
+        """Wrap a trained net; see the class docstring for the knobs."""
         self.net = net
         self.search_depth = search_depth
         self.temperature = temperature
 
     def choose(self, state: State) -> int:
-        """Pick a pocket for the player to move."""
+        """Pick a pocket for the player to move: score every legal move, take the best (or sample)."""
         moves = ordered_moves(state.board, state.to_move)
         if len(moves) == 1:
             return moves[0]
@@ -66,32 +71,55 @@ class NetPlayer:
         return moves[int(np.argmax(scores))]
 
     def _score_move(self, board: tuple[int, ...], player: int, pocket: int) -> float:
-        """Value of playing `pocket`, from the mover's side."""
+        """Value of playing `pocket`, from the mover's side.
+
+        Same zero-sum sign rule as training (train._child_values): the search
+        returns value for whoever moves next in the child, so keep it after a
+        free turn and negate it when the turn passes.
+        """
         child, next_player = step(board, player, pocket)
         value = self._search(child, next_player, self.search_depth - 1, -math.inf, math.inf)
         return value if next_player == player else -value
 
     def _search(self, board: tuple[int, ...], player: int, depth: int, alpha: float, beta: float) -> float:
-        """Negamax alpha-beta with the net at the leaves; free turns keep the sign."""
+        """Negamax alpha-beta with the learned net scoring the positions at the depth limit.
+
+        Negamax: every value is from the side of the player to move, so one
+        "maximise" covers both players. Alpha-beta: stop exploring a position
+        once it is clear the opponent would never let the game reach it.
+        This is "a learned evaluation at the edge of a search", the TD-Gammon /
+        AlphaZero pattern (Sutton & Barto §8.8-8.9).
+
+        Args:
+            board, player: the position and who is to move.
+            depth: moves left to look ahead.
+            alpha: the best value the mover is already sure of elsewhere.
+            beta: the most the opponent will allow (beyond it, they avoid this line).
+
+        Returns:
+            Value for `player`: exact (+1/0/-1) if the game is over, else best over moves.
+        """
         if board_is_over(board):
             return _terminal_value(board, player)
         if depth <= 0:
-            return self._leaf_value(board, player)
+            return self._leaf_value(board, player)  # stop looking ahead: ask the net
         best = -math.inf
         for pocket in ordered_moves(board, player):
             child, next_player = step(board, player, pocket)
             if next_player == player:
+                # Free turn: still my move, same point of view, same window.
                 value = self._search(child, next_player, depth - 1, alpha, beta)
             else:
+                # Opponent's move: their best is my worst; flip the value and the window.
                 value = -self._search(child, next_player, depth - 1, -beta, -alpha)
             best = max(best, value)
             alpha = max(alpha, value)
             if alpha >= beta:
-                break
+                break  # the opponent will steer away from this line; skip the other moves
         return best
 
     def _leaf_value(self, board: tuple[int, ...], player: int) -> float:
-        """Net value in [-1, 1] for the player to move."""
+        """Net value in [-1, 1] for the player to move: the learned V(s) at work."""
         inputs = features(np.array([board]), np.array([player]))
         return float(self.net.value(inputs)[0])
 
@@ -103,8 +131,12 @@ def _terminal_value(board: tuple[int, ...], player: int) -> float:
 
 
 def _softmax_pick(moves: list[int], scores: list[float], temperature: float) -> int:
-    """Sample a move with probability proportional to exp(score / temperature)."""
-    top = max(scores)
+    """Sample a move with probability proportional to exp(score / temperature).
+
+    Scores are in [-1, 1]. At temperature 0.15 (Easy), a move scoring 0.3
+    below the best is e^2 ~ 7 times less likely: mostly sensible, sometimes silly.
+    """
+    top = max(scores)  # subtract the max before exp: avoids overflow, same probabilities
     weights = [math.exp((s - top) / temperature) for s in scores]
     return random.choices(moves, weights=weights)[0]
 
@@ -250,7 +282,16 @@ LEVELS = [
 
 @cache
 def get_player(level: str) -> NetPlayer | PerfectPlayer:
-    """Build (once) the opponent for a difficulty level."""
+    """Build (once, then cached) the opponent for a difficulty level.
+
+    This is where the game loads the trained nets: the first time someone
+    picks a level, its weights are read from disk.
+
+        easy     early.npz (game 300), 1-move look-ahead, temperature 0.15
+        medium   final.npz,            1-move look-ahead, greedy
+        hard     final.npz,            4-move alpha-beta, greedy
+        perfect  no net: deep alpha-beta on the store difference
+    """
     if level == "easy":
         return NetPlayer(ValueNet.load(WEIGHTS_DIR / "early.npz"), search_depth=1, temperature=0.15)
     if level == "medium":

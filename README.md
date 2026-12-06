@@ -48,6 +48,11 @@ game it sees all the way to the end. (Kalah with 4 rocks has been solved, but
 proving best play from the very first move takes huge endgame databases; this
 Dragon is "practically perfect", not proven perfect.)
 
+## Learn how the AI was trained
+
+A short course that walks through the reinforcement-learning code, chapter by
+chapter, mapped to Sutton & Barto: [docs/learn/](docs/learn/README.md).
+
 ## Developers
 
 ```

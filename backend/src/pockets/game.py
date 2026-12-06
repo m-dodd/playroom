@@ -109,12 +109,27 @@ def apply_move(state: State, pocket: int) -> State:
 
 
 def step(board_in: tuple[int, ...], player: int, pocket: int) -> tuple[tuple[int, ...], int]:
-    """Hot path for search and training: raw board in, (board, next player) out.
+    """The environment's transition function: (state, action) -> next state (course chapter 2).
+
+    In RL terms this is a known, deterministic model: one action leads to
+    exactly one next state, and the agent may call it on any position to see
+    what a move would do without playing it. Training picks moves that way.
 
     Same rules as `play`, without building a trace. Kept fused on purpose:
     the perfect opponent calls this millions of times per move.
+
+    Args:
+        board_in: the 14 slot counts.
+        player: who is moving (0 or 1).
+        pocket: the pocket picked (must be a legal move).
+
+    Returns:
+        (next board, next player). next player == player means a free turn:
+        turns do not always alternate, which the sign rule in training must respect.
     """
     board = list(board_in)
+
+    # 1. Sow: one rock into each following slot, counter-clockwise, skipping the opponent's store.
     rocks = board[pocket]
     board[pocket] = 0
     skip = STORE[1 - player]
@@ -125,7 +140,9 @@ def step(board_in: tuple[int, ...], player: int, pocket: int) -> tuple[tuple[int
             continue
         board[index] += 1
         rocks -= 1
+    # `index` is now where the last rock landed.
 
+    # 2. Capture: last rock alone in my own pocket (it was empty) and rocks across -> take both.
     own_side = range(POCKETS_PER_SIDE) if player == 0 else range(7, 13)
     if index in own_side and board[index] == 1:
         across = opposite_pocket(index)
@@ -134,6 +151,7 @@ def step(board_in: tuple[int, ...], player: int, pocket: int) -> tuple[tuple[int
             board[across] = 0
             board[index] = 0
 
+    # 3. Game over: a side is empty, so each player banks what is left on their own side.
     if sum(board[0:6]) == 0 or sum(board[7:13]) == 0:
         board[6] += sum(board[0:6])
         board[13] += sum(board[7:13])
@@ -141,12 +159,17 @@ def step(board_in: tuple[int, ...], player: int, pocket: int) -> tuple[tuple[int
             board[i] = 0
             board[7 + i] = 0
 
+    # 4. Whose turn: last rock in my own store means I go again.
     next_player = player if index == STORE[player] else 1 - player
     return tuple(board), next_player
 
 
 def board_is_over(board: tuple[int, ...]) -> bool:
-    """True when either row of pockets is empty (after `step`, the board is swept)."""
+    """The end-of-episode test: every rock is in a store.
+
+    After `step`, a finished game has had its leftovers swept into the stores,
+    so "stores hold everything" is a one-line, loop-free check.
+    """
     return board[6] + board[13] == sum(board)
 
 

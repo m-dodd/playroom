@@ -1,0 +1,51 @@
+:root {
+  font-family: ui-rounded, 'Segoe UI Rounded', 'Arial Rounded MT Bold', 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+}
+
+.pill {
+  font-size: 17px;
+  font-weight: 800;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.85);
+  color: #3d2a5c;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+}
+
+.pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.big {
+  font-size: 24px;
+  font-weight: 900;
+  padding: 12px 30px;
+  border-radius: 999px;
+  border: none;
+  color: #fff;
+  background: linear-gradient(180deg, #ff7eb6, #ff4f9a);
+  box-shadow: 0 6px 0 #c22f6f;
+  cursor: pointer;
+}
+
+.big:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #c22f6f;
+}
+
+.big.secondary {
+  background: linear-gradient(180deg, #a98bff, #7c5cff);
+  box-shadow: 0 6px 0 #4f33c4;
+}

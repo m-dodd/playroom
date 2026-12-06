@@ -1,0 +1,66 @@
+# Pockets 🪨
+
+A mancala game (Kalah rules) for one or two players, with computer opponents
+from Easy to Perfect, lots of boards and lots of rocks.
+
+## Play
+
+**Windows:** double-click `Pockets.bat`.
+**Mac/Linux:** run `./start.sh`.
+
+The first start builds the game (about a minute). After that it opens straight
+into your browser at http://127.0.0.1:8765. Close the black window to stop.
+
+You need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) installed.
+
+## How to play
+
+- Pick a pocket on your side (the bottom row). Its rocks are dropped one at a
+  time into the next pockets, going counter-clockwise around the board.
+- Your store is the big pocket on your right. Rocks in it are your points.
+- Last rock lands in your store: **free turn!**
+- Last rock lands in an empty pocket on your side: **capture** it plus every
+  rock in the pocket across from it.
+- When one side runs out of rocks, each player keeps the rocks left on their
+  own side. Most rocks wins.
+
+Buttons in the game: Undo, Hint (shows the move the Dragon would play), sound on/off.
+
+## The opponents
+
+| Level | Who | How it plays |
+|-------|-----|--------------|
+| Easy | Bunny 🐰 | The value net after only 300 games of self-play, picking moves with some randomness |
+| Medium | Fox 🦊 | The fully trained value net, looking one move ahead |
+| Hard | Owl 🦉 | The trained net plus a 4-move look-ahead search |
+| Perfect | Dragon 🐉 | Alpha-beta search, 1.5 seconds per move |
+
+Easy to Hard are **reinforcement learning**: a small neural network
+(numpy, about 2.5k weights) learns "how good is this position?" by playing
+itself thousands of times, with TD(lambda) updates in the style of TD-Gammon.
+Saving the network at different points in training gives weaker and stronger
+players.
+
+Perfect is a **search**, not RL. In a game where both players can see
+everything, looking ahead with alpha-beta is the most direct way to play best
+moves. It searches deeper each move until its time runs out, and late in the
+game it sees all the way to the end. (Kalah with 4 rocks has been solved, but
+proving best play from the very first move takes huge endgame databases; this
+Dragon is "practically perfect", not proven perfect.)
+
+## Developers
+
+```
+backend/    Python: rules (game.py), value net (net.py), opponents (agents.py),
+            self-play training (train.py), web server (server.py)
+frontend/   Svelte 5 + Vite app, served by the Python server once built
+```
+
+- Run the API alone: `uv run --project backend pockets`
+- Frontend with hot reload: `cd frontend; npm run dev` (proxies `/api` to 8765)
+- Retrain the net: `uv run --project backend pockets-train --games 30000`
+  (about 15 minutes; writes `backend/src/pockets/weights/early.npz` and `final.npz`)
+- Check the levels really get harder: `uv run --project backend pockets-ladder`
+- Tests: `cd backend; uv run pytest`
+- After changing the frontend, rebuild with `cd frontend; npm run build`
+  (the launcher only builds when `frontend/dist` is missing)

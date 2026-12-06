@@ -1,0 +1,32 @@
+[project]
+name = "pockets"
+version = "0.1.0"
+description = "Pockets: a mancala game with learned computer opponents"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "numpy>=2.1",
+    "loguru>=0.7",
+]
+
+[project.scripts]
+pockets = "pockets.server:main"
+pockets-train = "pockets.train:main"
+pockets-ladder = "pockets.ladder:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pockets"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

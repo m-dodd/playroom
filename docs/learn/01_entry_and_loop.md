@@ -55,10 +55,10 @@ def train(game_count: int, seed: int) -> None:
 
 ```python
 if game_index == EARLY_CHECKPOINT_GAME:        # 300
-    net.save(WEIGHTS_DIR / "early.npz")        # becomes the Easy opponent
+    net.save(WEIGHTS_DIR / "early.npz")        # becomes the Bunny opponent
 if game_index % 2000 == 0:
     rates = evaluate(net)                      # quick win-rate check
-    net.save(WEIGHTS_DIR / "final.npz")        # becomes Medium and Hard
+    net.save(WEIGHTS_DIR / "final.npz")        # becomes Fox, Owl and Lion
 ```
 
 Saved weights live in `backend/src/pockets/weights/` and are committed, so the
@@ -69,7 +69,7 @@ game runs without training first.
 ```python
 LAMBDA = 0.7                # the lambda in TD(lambda) — chapter 5
 LEARNING_RATE = 1e-3        # Adam step size
-EARLY_CHECKPOINT_GAME = 300 # when to snapshot the Easy opponent
+EARLY_CHECKPOINT_GAME = 300 # when to snapshot the Bunny opponent
 ```
 
 ## What this loop is *not* doing

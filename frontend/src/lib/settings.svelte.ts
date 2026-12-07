@@ -1,5 +1,7 @@
 // Player choices, remembered between visits in localStorage.
 
+import { OLD_LEVELS } from './themes';
+
 export interface Settings {
   version: number;
   players: 1 | 2;
@@ -21,12 +23,12 @@ export interface Settings {
 }
 
 const STORAGE_KEY = 'pockets-settings';
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
 const DEFAULTS: Settings = {
   version: SETTINGS_VERSION,
   players: 1,
-  level: 'easy',
+  level: 'bunny',
   board: 'wood',
   rocks: 'marbles',
   rocksPerPocket: 4,
@@ -47,6 +49,8 @@ function load(): Settings {
     const merged: Settings = { ...DEFAULTS, ...saved };
     // Version 2 made slow the default; move earlier saves to slow once.
     if ((saved.version ?? 1) < 2) merged.speed = 'slow';
+    // Version 3 grew the ladder from four levels to nine, with animal keys.
+    merged.level = OLD_LEVELS[merged.level] ?? merged.level;
     merged.version = SETTINGS_VERSION;
     return merged;
   } catch {

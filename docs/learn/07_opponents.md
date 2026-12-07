@@ -1,26 +1,51 @@
-# 7. From a trained net to four opponents
+# 7. From a trained net to nine opponents
 
 Training produced two weight files. [`agents.py`](../../backend/src/pockets/agents.py)
-turns them into four difficulty levels.
+turns them, plus a few hand-written players, into nine difficulty levels.
 
-## `get_player(level)` — [agents.py:284](../../backend/src/pockets/agents.py#L284)
+## `build_player(level)` — [agents.py:357](../../backend/src/pockets/agents.py#L357)
 
-Called by the web server the first time someone picks a level. `@lru_cache`
-means each opponent is built (and its weights loaded from disk) once.
+`get_player` ([:389](../../backend/src/pockets/agents.py#L389)) is what the web
+server calls the first time someone picks a level. `@cache` means each opponent
+is built (and its weights loaded from disk) once.
 
-| Level | Weights | Look-ahead | Move choice |
+| # | Level | Player | How it plays |
 |---|---|---|---|
-| Easy (Bunny) | `early.npz` (game 300) | 1 move | softmax, temperature 0.15 |
-| Medium (Fox) | `final.npz` (game 30,000) | 1 move | greedy |
-| Hard (Owl) | `final.npz` | 4 moves (alpha-beta) | greedy |
-| Perfect (Dragon) | none | as deep as 1.5 s allows | greedy on store difference |
+| 1 | Chick 🐣 | `RandomPlayer` | any legal pocket |
+| 2 | Bunny 🐰 | `NetPlayer`, `early.npz` (game 300) | 1 move, softmax at temperature 0.15 |
+| 3 | Turtle 🐢 | `RulePlayer` | takes free turns, else random |
+| 4 | Kitty 🐱 | `RulePlayer` | + takes the biggest steal |
+| 5 | Puppy 🐶 | `RulePlayer` | + moves rocks out of danger |
+| 6 | Fox 🦊 | `NetPlayer`, `final.npz` (game 30,000) | 1 move, greedy |
+| 7 | Owl 🦉 | `NetPlayer`, `final.npz` | 2 moves (alpha-beta), greedy |
+| 8 | Lion 🦁 | `NetPlayer`, `final.npz` | 4 moves (alpha-beta), greedy |
+| 9 | Dragon 🐉 | `PerfectPlayer` | as deep as 1.5 s allows, on store difference |
 
-Three knobs set the strength: **how long the net trained**, **how far it looks
-ahead**, and **how much randomness** is in its choices.
+For the net players, three knobs set the strength: **how long the net trained**,
+**how far it looks ahead**, and **how much randomness** is in its choices.
 
-## `class NetPlayer` — [agents.py:46](../../backend/src/pockets/agents.py#L46)
+## The beginner players — [agents.py:53](../../backend/src/pockets/agents.py#L53)
 
-### `choose(state)` — [:63](../../backend/src/pockets/agents.py#L63)
+The first version had four levels, and the second one (the greedy net) already
+beat an adult. A child needs small steps: each level should win about 60-80%
+against the one before it.
+
+The obvious way to weaken the net is epsilon: play a random move some of the
+time (`NetPlayer(mistake_rate=...)`, the same epsilon as in training). It
+works, but it makes a poor ladder, because the mistakes are random blunders,
+not the mistakes a learner makes. The measurements show it: a player that only
+knows two rules (take free turns, take steals) beats the trained net with 50%
+random moves 74% of the time.
+
+So the bottom of the ladder is **rule players** (`RulePlayer`), each knowing one
+more trick than the last. These are the same tricks the game's helpers point
+out (⭐ free turns, 💥 steals, ⚠️ danger), so a child beats each level by
+learning the next trick. Surprisingly, Puppy's three rules get within reach of
+the trained net: Fox scores only 0.64 against it.
+
+## `class NetPlayer` — [agents.py:105](../../backend/src/pockets/agents.py#L105)
+
+### `choose(state)` — [:127](../../backend/src/pockets/agents.py#L127)
 
 ```python
 moves = ordered_moves(state.board, state.to_move)
@@ -30,13 +55,13 @@ if self.temperature > 0:
 return moves[argmax(scores)]
 ```
 
-### `_score_move(board, player, pocket)` — [:73](../../backend/src/pockets/agents.py#L73)
+### `_score_move(board, player, pocket)` — [:139](../../backend/src/pockets/agents.py#L139)
 
 Plays the move with `step`, searches below it to `search_depth - 1`, and applies
 the sign rule once more. With `search_depth=1` this is *exactly* the training
 policy from chapter 4, minus the epsilon.
 
-### `_search(board, player, depth, alpha, beta)` — [:84](../../backend/src/pockets/agents.py#L84)
+### `_search(board, player, depth, alpha, beta)` — [:150](../../backend/src/pockets/agents.py#L150)
 
 Negamax with alpha-beta pruning: the chapter 4 sign rule applied recursively.
 
@@ -55,7 +80,7 @@ of a search. Sutton & Barto §8.8-8.9 call it decision-time planning with
 heuristic search. Errors in V get partly corrected by looking ahead: a
 4-move search catches tactics the net misjudges.
 
-### `_softmax_pick(moves, scores, temperature)` — [:133](../../backend/src/pockets/agents.py#L133)
+### `_softmax_pick(moves, scores, temperature)` — [:199](../../backend/src/pockets/agents.py#L199)
 
 ```python
 weights = exp((score - max_score) / temperature)
@@ -63,10 +88,10 @@ return random.choices(moves, weights)
 ```
 
 Scores range over [-1, 1]. At temperature 0.15, a move scoring 0.3 below the best
-is e^2 ≈ 7 times less likely. So Easy usually plays a decent move, sometimes a
+is e^2 ≈ 7 times less likely. So Bunny usually plays a decent move, sometimes a
 silly one. That feels more human than "random move 20% of the time".
 
-## `class PerfectPlayer` — [agents.py:149](../../backend/src/pockets/agents.py#L149)
+## `class PerfectPlayer` — [agents.py:215](../../backend/src/pockets/agents.py#L215)
 
 No learning at all. Iterative-deepening alpha-beta on `my store - their store`,
 with a transposition table (a dict caching already-searched positions). It
@@ -93,22 +118,31 @@ the same game 15 times per seat. Paired openings with swapped seats also cancel
 out any advantage the opening gives one side. It is the same idea as a paired
 experimental design.
 
-Results from the first training run (30 games per pairing, Perfect at 0.3 s):
+By default it plays each level against the one below it
+(`--all` plays every pairing). Results, 200 games per pairing:
 
 ```
-      easy vs random    0.72
-    medium vs easy      0.97
-      hard vs medium    0.90
-   perfect vs hard      0.67
+     bunny vs chick     0.69
+    turtle vs bunny     0.81
+     kitty vs turtle    0.71
+     puppy vs kitty     0.56
+       fox vs puppy     0.64
+       owl vs fox       0.63
+      lion vs owl       0.63
 ```
 
-Monotone: each level beats the one below it.
+Monotone, in steps of 0.56-0.81. The first four-level version stepped
+0.97 and 0.90 between neighbours: beating Easy told you nothing about
+Medium. Dragon against Lion is slow to measure (Dragon thinks on every move)
+and was 0.67 in a 30-game run.
 
 ## Exercises
 
-1. Plot Easy's strength against temperature (0, 0.05, 0.15, 0.3, 1.0) by playing
-   each against Medium. Where does it become "fun to beat" for a child?
-2. Run the ladder with Hard at depth 2, 4 and 6. How much does search add on top
+1. Plot Bunny's strength against temperature (0, 0.05, 0.15, 0.3, 1.0) by playing
+   each against Fox. Where does it become "fun to beat" for a child?
+2. Run the ladder with Lion at depth 4, 6 and 8. How much does search add on top
    of the same net?
-3. Swap the Perfect player's evaluation from store difference to the net's value
+3. Plot Fox's score against Puppy as `mistake_rate` goes from 0 to 0.5. Why do
+   random mistakes hurt so much more than a missing rule?
+4. Swap the Perfect player's evaluation from store difference to the net's value
    (scaled). Is it stronger at the same time budget?

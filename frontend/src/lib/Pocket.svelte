@@ -80,6 +80,7 @@
 
 <button
   class="pocket"
+  data-slot={index}
   class:store={isStore}
   class:playable
   class:lit

@@ -1,9 +1,16 @@
 """Computer opponents.
 
-Easy, Medium and Hard are reinforcement-learning players: the same value net
-at different stages of self-play training, with more or less look-ahead.
-Perfect is a classic alpha-beta search; for a game with no hidden
-information, search (not CFR) is the right tool for best play.
+Nine levels, so a child can climb one step at a time (see LEVELS):
+
+    Chick              random moves
+    Turtle..Puppy      rule players: they know one, two, then three tricks
+    Bunny, Fox..Lion   reinforcement-learning players: the same value net at
+                       different stages of self-play training, with more or
+                       less look-ahead
+    Dragon             a classic alpha-beta search; for a game with no hidden
+                       information, search (not CFR) is the right tool for best play
+
+Each level scores roughly 0.6-0.8 against the one below it (pockets-ladder).
 """
 
 from __future__ import annotations
@@ -17,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pockets.game import STORE, State, board_is_over, step
+from pockets.game import STORE, State, board_is_over, play, pockets_in_danger, step
 from pockets.net import ValueNet, features
 
 WEIGHTS_DIR = Path(__file__).parent / "weights"
@@ -39,6 +46,58 @@ def final_margin(board: tuple[int, ...], player: int) -> int:
 
 
 # --------------------------------------------------------------------------
+# Beginner players: simple rules a child learns one at a time
+# --------------------------------------------------------------------------
+
+
+class RandomPlayer:
+    """Picks any legal pocket. The very first rung of the ladder."""
+
+    def choose(self, state: State) -> int:
+        """Uniform random legal move."""
+        return random.choice(state.legal_moves())
+
+
+class RulePlayer:
+    """Knows a trick or two, and otherwise plays any pocket.
+
+    These are the tricks the game's helpers teach, so each level is beaten by
+    the next thing a child learns:
+        free turns  play a pocket whose last rock lands in the store
+        steals      play the pocket that steals the most rocks
+        guard       move rocks out of a pocket the opponent could steal
+
+    Free turns are played nearest-the-store first: playing a far one first
+    would drop a rock into the near one and spoil it.
+    """
+
+    def __init__(self, free_turns: bool = True, steals: bool = False, guard: bool = False) -> None:
+        """Choose which tricks this player knows."""
+        self.free_turns = free_turns
+        self.steals = steals
+        self.guard = guard
+
+    def choose(self, state: State) -> int:
+        """The first trick that applies, else a random move."""
+        moves = state.legal_moves()
+        results = {pocket: play(state, pocket) for pocket in moves}
+        if self.free_turns:
+            free = [p for p in moves if results[p].extra_turn]
+            if free:
+                return max(free, key=lambda p: p % 7)  # nearest the store first
+        if self.steals:
+            steals = [p for p in moves if results[p].capture]
+            if steals:
+                return max(steals, key=lambda p: results[p].capture["rocks"])
+        if self.guard:
+            in_danger = {spot["pocket"] for spot in pockets_in_danger(state)}
+            rescues = [p for p in moves if p in in_danger]
+            if rescues:
+                return max(rescues, key=lambda p: state.board[p])  # save the biggest pile
+        return random.choice(moves)
+
+
+# --------------------------------------------------------------------------
 # Reinforcement-learning players
 # --------------------------------------------------------------------------
 
@@ -46,25 +105,32 @@ def final_margin(board: tuple[int, ...], player: int) -> int:
 class NetPlayer:
     """Plays from a learned value net, optionally with a shallow search (course chapter 7).
 
-    Three knobs set the strength:
+    Four knobs set the strength:
         net           which checkpoint: early.npz (300 games) or final.npz (30,000)
         search_depth  1 = score each move's result with the net (the training
                       policy without epsilon); 4 = look 4 moves ahead first
         temperature   0 = always the best-looking move; > 0 = sample moves,
                       better ones more often (feels human rather than robotic)
+        mistake_rate  chance of playing a random pocket instead: epsilon from
+                      training (course chapter 4), here used to weaken on purpose
     """
 
-    def __init__(self, net: ValueNet, search_depth: int = 1, temperature: float = 0.0) -> None:
+    def __init__(
+        self, net: ValueNet, search_depth: int = 1, temperature: float = 0.0, mistake_rate: float = 0.0
+    ) -> None:
         """Wrap a trained net; see the class docstring for the knobs."""
         self.net = net
         self.search_depth = search_depth
         self.temperature = temperature
+        self.mistake_rate = mistake_rate
 
     def choose(self, state: State) -> int:
         """Pick a pocket for the player to move: score every legal move, take the best (or sample)."""
         moves = ordered_moves(state.board, state.to_move)
         if len(moves) == 1:
             return moves[0]
+        if random.random() < self.mistake_rate:
+            return random.choice(moves)
         scores = [self._score_move(state.board, state.to_move, m) for m in moves]
         if self.temperature > 0:
             return _softmax_pick(moves, scores, self.temperature)
@@ -133,7 +199,7 @@ def _terminal_value(board: tuple[int, ...], player: int) -> float:
 def _softmax_pick(moves: list[int], scores: list[float], temperature: float) -> int:
     """Sample a move with probability proportional to exp(score / temperature).
 
-    Scores are in [-1, 1]. At temperature 0.15 (Easy), a move scoring 0.3
+    Scores are in [-1, 1]. At temperature 0.15 (Bunny), a move scoring 0.3
     below the best is e^2 ~ 7 times less likely: mostly sensible, sometimes silly.
     """
     top = max(scores)  # subtract the max before exp: avoids overflow, same probabilities
@@ -265,39 +331,65 @@ class _OutOfTime(Exception):
 
 @dataclass(frozen=True)
 class Level:
-    """A difficulty the player can pick."""
+    """A difficulty the player can pick, weakest first in LEVELS."""
 
     key: str
     name: str
     blurb: str
 
 
+# Score of each level against the one before it, from `pockets-ladder`
+# (200 games a pairing, seats swapped): 0.69, 0.81, 0.71, 0.56, 0.64, 0.63, 0.63.
 LEVELS = [
-    Level("easy", "Easy", "Just learning. Makes lots of mistakes."),
-    Level("medium", "Medium", "Has played thousands of games."),
-    Level("hard", "Hard", "Thinks a few moves ahead."),
-    Level("perfect", "Perfect", "Thinks very far ahead. Good luck!"),
+    Level("chick", "Chick", "Picks any pocket."),
+    Level("bunny", "Bunny", "Just learning. Makes lots of mistakes."),
+    Level("turtle", "Turtle", "Always takes a free turn."),
+    Level("kitty", "Kitty", "Takes free turns and loves to steal."),
+    Level("puppy", "Puppy", "Steals, and guards its own rocks too."),
+    Level("fox", "Fox", "Has played 30,000 games."),
+    Level("owl", "Owl", "Thinks 2 moves ahead."),
+    Level("lion", "Lion", "Thinks 4 moves ahead."),
+    Level("dragon", "Dragon", "Thinks very far ahead. Good luck!"),
 ]
+LEVEL_KEYS = [level.key for level in LEVELS]
+
+
+def build_player(level: str, perfect_seconds: float = 1.5):
+    """Make the opponent for a difficulty level (the ladder makes its own copies).
+
+    chick   any legal pocket
+    bunny   early.npz (game 300), 1-move look-ahead, temperature 0.15
+    turtle  rule player: free turns
+    kitty   rule player: free turns, steals
+    puppy   rule player: free turns, steals, guards
+    fox     final.npz, 1-move look-ahead, greedy
+    owl     final.npz, 2-move alpha-beta
+    lion    final.npz, 4-move alpha-beta
+    dragon  no net: deep alpha-beta on the store difference
+    """
+    if level == "chick":
+        return RandomPlayer()
+    if level == "bunny":
+        return NetPlayer(ValueNet.load(WEIGHTS_DIR / "early.npz"), search_depth=1, temperature=0.15)
+    if level == "turtle":
+        return RulePlayer(free_turns=True)
+    if level == "kitty":
+        return RulePlayer(free_turns=True, steals=True)
+    if level == "puppy":
+        return RulePlayer(free_turns=True, steals=True, guard=True)
+    if level in ("fox", "owl", "lion"):
+        depth = {"fox": 1, "owl": 2, "lion": 4}[level]
+        return NetPlayer(ValueNet.load(WEIGHTS_DIR / "final.npz"), search_depth=depth)
+    if level == "dragon":
+        return PerfectPlayer(time_budget_seconds=perfect_seconds)
+    raise ValueError(f"unknown level {level!r}")
 
 
 @cache
-def get_player(level: str) -> NetPlayer | PerfectPlayer:
-    """Build (once, then cached) the opponent for a difficulty level.
+def get_player(level: str) -> RandomPlayer | RulePlayer | NetPlayer | PerfectPlayer:
+    """The game's opponent for a level, built once and then reused.
 
     This is where the game loads the trained nets: the first time someone
     picks a level, its weights are read from disk.
-
-        easy     early.npz (game 300), 1-move look-ahead, temperature 0.15
-        medium   final.npz,            1-move look-ahead, greedy
-        hard     final.npz,            4-move alpha-beta, greedy
-        perfect  no net: deep alpha-beta on the store difference
     """
-    if level == "easy":
-        return NetPlayer(ValueNet.load(WEIGHTS_DIR / "early.npz"), search_depth=1, temperature=0.15)
-    if level == "medium":
-        return NetPlayer(ValueNet.load(WEIGHTS_DIR / "final.npz"), search_depth=1)
-    if level == "hard":
-        return NetPlayer(ValueNet.load(WEIGHTS_DIR / "final.npz"), search_depth=4)
-    if level == "perfect":
-        return PerfectPlayer()
-    raise ValueError(f"unknown level {level!r}")
+    return build_player(level)

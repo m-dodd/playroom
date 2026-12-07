@@ -106,3 +106,21 @@ def test_fast_step_matches_traced_play() -> None:
             state = fast
 
     assert step(new_game(4).board, 0, 2)[1] == 0
+
+
+def test_rule_players_use_the_tricks_they_know():
+    from pockets.agents import RulePlayer
+
+    # Pocket 2 (4 rocks) ends in the store; pocket 0 (1 rock) lands in empty pocket 1, stealing 9.
+    board = (1, 0, 4, 0, 0, 0, 0, 2, 2, 2, 2, 9, 2, 0)
+    state = State(board, 0)
+    assert RulePlayer(free_turns=True).choose(state) == 2
+    assert RulePlayer(free_turns=False, steals=True).choose(state) == 0
+
+
+def test_every_level_builds_and_moves():
+    from pockets.agents import LEVEL_KEYS, build_player
+
+    state = new_game()
+    for level in LEVEL_KEYS:
+        assert build_player(level, perfect_seconds=0.05).choose(state) in state.legal_moves()

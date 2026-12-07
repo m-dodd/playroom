@@ -22,6 +22,7 @@
         paused={screen !== 'game'}
         onmenu={() => (screen = 'home')}
         onstatus={(inProgress) => (gameInProgress = inProgress)}
+        onnewgame={newGame}
       />
     {/key}
   </div>

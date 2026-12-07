@@ -27,8 +27,8 @@ each state's value toward the next state's value.
 | n-step targets as building blocks | Between TD(0) and Monte Carlo | **§7.1** n-step TD Prediction |
 | `lambda_returns()` + one update per game | The offline lambda-return algorithm | **§12.1** The λ-return |
 | (alternative not used) | Online TD(λ) with eligibility traces | **§12.2** TD(λ) |
-| Easy's temperature | Soft-max action selection | **§2.8** Gradient Bandit Algorithms, **§13.1** |
-| Hard: 4-move search with V at the leaves | Planning at decision time | **§8.8** Planning at Decision Time, **§8.9** Heuristic Search |
+| Bunny's temperature | Soft-max action selection | **§2.8** Gradient Bandit Algorithms, **§13.1** |
+| Owl and Lion: 2- and 4-move search with V at the leaves | Planning at decision time | **§8.8** Planning at Decision Time, **§8.9** Heuristic Search |
 | The whole system | Self-play TD(λ) with a neural net | **§16.1** TD-Gammon |
 
 ## Where this code goes beyond the book's examples

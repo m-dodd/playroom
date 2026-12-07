@@ -1,5 +1,7 @@
 // Sticker book: little rewards for things worth celebrating, kept on this device.
 
+import { OLD_LEVELS, OPPONENTS } from './themes';
+
 export interface Sticker {
   key: string;
   face: string;
@@ -8,10 +10,8 @@ export interface Sticker {
 }
 
 export const STICKERS: Sticker[] = [
-  { key: 'beat-easy', face: '🐰', name: 'Bunny Beater', how: 'Beat Bunny' },
-  { key: 'beat-medium', face: '🦊', name: 'Fox Outfoxer', how: 'Beat Fox' },
-  { key: 'beat-hard', face: '🦉', name: 'Owl Tamer', how: 'Beat Owl' },
-  { key: 'beat-perfect', face: '🐉', name: 'Dragon Slayer', how: 'Beat the Dragon' },
+  // One for each opponent on the ladder: "beat-<level>".
+  ...OPPONENTS.map((o) => ({ key: `beat-${o.level}`, face: o.face, name: o.sticker, how: `Beat ${o.name}` })),
   { key: 'first-steal', face: '💥', name: 'Sneaky Thief', how: 'Steal some rocks' },
   { key: 'big-steal', face: '🦖', name: 'Giant Chomp', how: 'Steal 8 or more rocks at once' },
   { key: 'free-turn', face: '🚀', name: 'Blast Off', how: 'Get a free turn' },
@@ -26,13 +26,18 @@ const STORAGE_KEY = 'pockets-stickers';
 
 function load(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    const keys: string[] = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    // "beat-easy" from the four-level days becomes "beat-bunny", and so on.
+    return keys.map((key) => (key.startsWith('beat-') && OLD_LEVELS[key.slice(5)] ? `beat-${OLD_LEVELS[key.slice(5)]}` : key));
   } catch {
     return [];
   }
 }
 
 export const earned: { keys: string[] } = $state({ keys: load() });
+
+/** Has this opponent been beaten on this device? */
+export const hasBeaten = (level: string) => earned.keys.includes(`beat-${level}`);
 
 /** Give a sticker; returns it if it is new (so the game can celebrate), else null. */
 export function award(key: string): Sticker | null {

@@ -5,6 +5,7 @@
   import SpeedPicker from './SpeedPicker.svelte';
   import StickerBook from './StickerBook.svelte';
   import { settings, saveSettings } from './settings.svelte';
+  import { hasBeaten } from './stickers.svelte';
   import { OPPONENTS, boardByKey } from './themes';
 
   interface Props {
@@ -17,6 +18,11 @@
 
   let showRules = $state(false);
   let theme = $derived(boardByKey(settings.board));
+  // The next step up the ladder: the one after the strongest opponent beaten so far.
+  let nextUp = $derived.by(() => {
+    const strongestBeaten = OPPONENTS.findLastIndex((o) => hasBeaten(o.level));
+    return OPPONENTS[strongestBeaten + 1]?.level ?? null;
+  });
 
   function choose<K extends keyof typeof settings>(key: K, value: (typeof settings)[K]) {
     settings[key] = value;
@@ -65,12 +71,19 @@
   {#if settings.players === 1}
     <section>
       <h2>Pick your opponent</h2>
-      <div class="choices">
-        {#each OPPONENTS as opponent (opponent.level)}
-          <button class="choice" class:picked={settings.level === opponent.level} onclick={() => choose('level', opponent.level)}>
+      <p class="ladder-note">Easiest first. Beat one to earn its sticker, then try the next!</p>
+      <div class="choices wrap">
+        {#each OPPONENTS as opponent, step (opponent.level)}
+          <button
+            class="choice opponent" class:picked={settings.level === opponent.level}
+            class:beaten={hasBeaten(opponent.level)}
+            onclick={() => choose('level', opponent.level)}
+          >
+            {#if hasBeaten(opponent.level)}<span class="medal" title="You beat {opponent.name}!">🏅</span>{/if}
+            {#if nextUp === opponent.level}<span class="next-up">Next up!</span>{/if}
             <span class="emoji">{opponent.face}</span>
             {opponent.name}
-            <small>{opponent.level}</small>
+            <small>Level {step + 1}</small>
             <small class="blurb">{opponent.blurb}</small>
           </button>
         {/each}
@@ -193,6 +206,50 @@
     cursor: pointer;
     color: #3d2a5c;
     max-width: 210px;
+  }
+  .choices.wrap {
+    flex-wrap: wrap;
+  }
+  .ladder-note {
+    margin: -4px 0 10px;
+    text-align: center;
+    font-weight: 700;
+    color: #3d2a5c;
+    opacity: 0.75;
+  }
+  .opponent {
+    position: relative;
+    min-width: 0;
+    width: 160px;
+    font-size: 20px;
+    padding: 10px 10px 12px;
+  }
+  .opponent .emoji {
+    font-size: 36px;
+  }
+  .medal {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    font-size: 30px;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+  }
+  .next-up {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    translate: -50% 0;
+    background: #2fbf71;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    animation: nudge 1.4s ease-in-out infinite;
+  }
+  @keyframes nudge {
+    50% { transform: translateY(-3px); }
   }
   .choice small {
     font-size: 13px;

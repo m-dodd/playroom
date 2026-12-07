@@ -3,13 +3,13 @@
   import { fly } from 'svelte/transition';
   import Board from './Board.svelte';
   import Confetti from './Confetti.svelte';
-  import Effects, { EFFECT_MS, type Effect } from './Effects.svelte';
+  import Effects, { EFFECT_MS, STEAL_TIMING, type Effect, type Point } from './Effects.svelte';
   import SettingsSheet from './SettingsSheet.svelte';
   import { api, type GameState, type MoveResult, type Preview } from './api';
   import { settings, saveSettings, STEP_DELAY_MS } from './settings.svelte';
   import { award, type Sticker } from './stickers.svelte';
   import {
-    boardByKey, rocksByKey, opponentByLevel, PLAYER_COLORS, REACTIONS, randomLine, randomStealCharacter,
+    boardByKey, rocksByKey, opponentByLevel, nextOpponent, PLAYER_COLORS, REACTIONS, randomLine, randomStealCharacter,
   } from './themes';
   import * as sound from './sound';
 
@@ -19,8 +19,10 @@
     paused?: boolean;
     /** Told who a game in progress is between ("vs 🦉 Owl"), or null once it is over. */
     onstatus?: (inProgress: string | null) => void;
+    /** Start a fresh game with the current settings (used to move up to the next opponent). */
+    onnewgame?: () => void;
   }
-  let { onmenu, paused = false, onstatus }: Props = $props();
+  let { onmenu, paused = false, onstatus, onnewgame }: Props = $props();
 
   type Player = 0 | 1;
   type ReactionKind = keyof typeof REACTIONS;
@@ -39,6 +41,7 @@
   const names = vsComputer ? [settings.names[0] || 'You', opponent.name] : settings.names.map((n, i) => n || `Player ${i + 1}`);
   const faces = vsComputer ? ['🙂', opponent.face] : ['🙂', '😎'];
   const BIG_STEAL_SHAKE = 6;
+  const nextUp = vsComputer ? nextOpponent(settings.level) : null;
 
   // Game
   let state: GameState | null = $state(null);
@@ -211,28 +214,38 @@
 
   async function celebrateSteal(result: MoveResult, mover: Player, delay: number) {
     const capture = result.capture!;
-    const moveRocks = () => {
+    const grabRocks = () => {
       shown[capture.pocket] = 0;
       shown[capture.opposite] = 0;
+      lit = capture.opposite;
+    };
+    const bankRocks = () => {
       shown[capture.store] += capture.rocks;
       lit = capture.store;
     };
     if (settings.funEffects) {
+      // The thief goes to the robbed pocket, chomps, and carries the rocks to the store:
+      // the rocks leave the pockets at the chomp and arrive when the thief does.
       const character = randomStealCharacter(settings.board);
-      sound.chomp();
       const running = showEffect({
-        kind: 'steal', face: character.face, word: character.word, rocks: capture.rocks,
-        color: PLAYER_COLORS[mover], fromRight: mover === 1,
+        kind: 'steal', face: character.face, word: character.word, entry: character.entry,
+        rocks: capture.rocks, color: PLAYER_COLORS[mover],
+        target: slotCentre(capture.opposite), store: slotCentre(capture.store),
       });
-      await sleep(EFFECT_MS.steal * 0.5); // the grab happens mid-run
-      moveRocks();
+      await sleep(EFFECT_MS.steal * STEAL_TIMING.grab);
+      sound.chomp();
+      grabRocks();
       if (capture.rocks >= BIG_STEAL_SHAKE) shake();
+      await sleep(EFFECT_MS.steal * (STEAL_TIMING.bank - STEAL_TIMING.grab));
+      bankRocks();
+      sound.plink(4);
       await running;
     } else {
       sound.capture();
       showToast(`Steal! +${capture.rocks} 💥`);
       await sleep(delay);
-      moveRocks();
+      grabRocks();
+      bankRocks();
       await sleep(delay * 2);
     }
     react(mover === 0 ? 'youSteal' : 'theySteal');
@@ -258,6 +271,13 @@
       await earn('free-turn');
       if (freeTurnChain >= 3) await earn('free-turn-chain');
     }
+  }
+
+  /** Where a pocket or store is on screen, so an effect can land on it. */
+  function slotCentre(slot: number): Point {
+    const rect = document.querySelector(`.board-wrap [data-slot="${slot}"]`)?.getBoundingClientRect();
+    if (!rect) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   }
 
   function resetChain() {
@@ -379,6 +399,14 @@
     refreshPreview();
   }
 
+  // After a win, one tap moves up the ladder.
+  function playNextOpponent() {
+    if (!nextUp) return;
+    settings.level = nextUp.level;
+    saveSettings();
+    onnewgame?.();
+  }
+
   function toggleSound() {
     settings.muted = !settings.muted;
     sound.setMuted(settings.muted);
@@ -387,7 +415,7 @@
 
   function resultTitle(game: GameState): string {
     if (game.winner === -1) return "It's a tie! 🤝";
-    if (vsComputer) return game.winner === 0 ? 'You win! 🏆' : `${opponent.face} ${opponent.name} wins this time`;
+    if (vsComputer) return game.winner === 0 ? 'You win!' : `${opponent.face} ${opponent.name} wins this time`;
     return `${names[game.winner!]} wins!`;
   }
 
@@ -497,6 +525,9 @@
               {/each}
             </div>
           </div>
+        {/if}
+        {#if vsComputer && state.winner === 0 && nextUp && onnewgame}
+          <button class="big next" onclick={playNextOpponent}>Try {nextUp.face} {nextUp.name} next! ▶</button>
         {/if}
         <div class="actions">
           <button class="big" onclick={startGame}>Play again</button>
@@ -708,6 +739,13 @@
   }
   .sticker span {
     font-size: 40px;
+  }
+  .next {
+    display: block;
+    margin: 0 auto 16px;
+    background: linear-gradient(180deg, #5fdc96, #2fbf71);
+    box-shadow: 0 6px 0 #1f8a50;
+    animation: bounce 1.6s ease-in-out infinite;
   }
   .actions {
     display: flex;

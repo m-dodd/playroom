@@ -1,6 +1,11 @@
 """Play the difficulty levels against each other to check they really get harder.
 
-uv run pockets-ladder --games 40
+uv run pockets-ladder --games 200          # each level against the one below it
+uv run pockets-ladder --games 40 --all     # every pairing (slow: Dragon thinks)
+
+A good ladder for children climbs in small steps: each level should win
+roughly 60-80% against the one before it. Much more and the next level feels
+impossible; much less and beating it means little.
 """
 
 from __future__ import annotations
@@ -8,36 +13,12 @@ from __future__ import annotations
 import argparse
 import random
 from concurrent.futures import ProcessPoolExecutor
-from itertools import combinations
+from itertools import combinations, pairwise
 
 from loguru import logger
 
-from pockets.agents import WEIGHTS_DIR, NetPlayer, PerfectPlayer
+from pockets.agents import LEVEL_KEYS, build_player
 from pockets.game import new_game, play, winner
-from pockets.net import ValueNet
-
-LEVEL_ORDER = ["random", "easy", "medium", "hard", "perfect"]
-
-
-class RandomPlayer:
-    """Picks any legal pocket: the floor of the ladder."""
-
-    def choose(self, state) -> int:
-        """Uniform random legal move."""
-        return random.choice(state.legal_moves())
-
-
-def build_player(level: str, perfect_seconds: float):
-    """The same opponents the game uses, with a configurable Perfect time budget."""
-    if level == "random":
-        return RandomPlayer()
-    if level == "easy":
-        return NetPlayer(ValueNet.load(WEIGHTS_DIR / "early.npz"), search_depth=1, temperature=0.15)
-    if level == "medium":
-        return NetPlayer(ValueNet.load(WEIGHTS_DIR / "final.npz"), search_depth=1)
-    if level == "hard":
-        return NetPlayer(ValueNet.load(WEIGHTS_DIR / "final.npz"), search_depth=4)
-    return PerfectPlayer(time_budget_seconds=perfect_seconds)
 
 
 def match(args: tuple[str, str, int, float, int]) -> tuple[str, str, float]:
@@ -66,17 +47,16 @@ def _random_opening(plies: int):
 
 
 def main() -> None:
-    """Run every pairing in parallel and print a table."""
+    """Run the pairings in parallel and print a table."""
     parser = argparse.ArgumentParser(description="Check the difficulty ladder.")
-    parser.add_argument("--games", type=int, default=40)
+    parser.add_argument("--games", type=int, default=200)
+    parser.add_argument("--all", action="store_true", help="every pairing, not just neighbours")
     parser.add_argument("--perfect-seconds", type=float, default=0.3)
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
 
-    jobs = [
-        (low, high, args.games, args.perfect_seconds, i)
-        for i, (low, high) in enumerate(combinations(LEVEL_ORDER, 2))
-    ]
+    pairs = combinations(LEVEL_KEYS, 2) if args.all else pairwise(LEVEL_KEYS)
+    jobs = [(low, high, args.games, args.perfect_seconds, i) for i, (low, high) in enumerate(pairs)]
     with ProcessPoolExecutor(args.workers) as pool:
         results = list(pool.map(match, jobs))
     logger.info("score of the stronger level (1.00 = wins every game), {} games each", args.games)

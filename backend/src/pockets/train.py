@@ -34,7 +34,7 @@ from pockets.net import ValueNet, features
 LAMBDA = 0.7
 # Adam step size. One step is taken per game.
 LEARNING_RATE = 1e-3
-# The net after this many games becomes the Easy opponent: it knows a little, not a lot.
+# The net after this many games becomes the Bunny opponent: it knows a little, not a lot.
 EARLY_CHECKPOINT_GAME = 300
 
 
@@ -253,13 +253,13 @@ def train(game_count: int, seed: int) -> None:
         net.train_step(inputs, targets, LEARNING_RATE)  # 4. learn (one step)
 
         if game_index == EARLY_CHECKPOINT_GAME:
-            net.save(WEIGHTS_DIR / "early.npz")  # -> Easy
+            net.save(WEIGHTS_DIR / "early.npz")  # -> Bunny
             logger.info("saved early checkpoint at game {}", game_index)
         if game_index % 2000 == 0:
             rates = evaluate(net)
             elapsed = time.perf_counter() - started
             logger.info("game {:>6}  {:.0f}s  {}", game_index, elapsed, rates)
-            net.save(WEIGHTS_DIR / "final.npz")  # -> Medium and Hard
+            net.save(WEIGHTS_DIR / "final.npz")  # -> Fox, Owl and Lion
     net.save(WEIGHTS_DIR / "final.npz")
     logger.info("saved final weights to {}", WEIGHTS_DIR)
 

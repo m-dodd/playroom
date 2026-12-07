@@ -95,37 +95,112 @@ export const ROCKS: RockSet[] = [
 ];
 
 export interface Opponent {
-  level: string;
+  level: string; // the backend's level key (agents.LEVELS)
   name: string;
   face: string;
   blurb: string;
+  sticker: string; // name of the sticker for beating them
 }
 
+// Weakest first. Each one wins about 60-80% against the one before it, so a
+// child can climb one small step at a time (backend: pockets-ladder).
 export const OPPONENTS: Opponent[] = [
-  { level: 'easy', name: 'Bunny', face: '🐰', blurb: 'Just learning. Makes lots of mistakes.' },
-  { level: 'medium', name: 'Fox', face: '🦊', blurb: 'Has played thousands of games.' },
-  { level: 'hard', name: 'Owl', face: '🦉', blurb: 'Thinks a few moves ahead.' },
-  { level: 'perfect', name: 'Dragon', face: '🐉', blurb: 'Thinks very far ahead. Good luck!' },
+  { level: 'chick', name: 'Chick', face: '🐣', blurb: 'Picks any pocket.', sticker: 'Chick Champ' },
+  { level: 'bunny', name: 'Bunny', face: '🐰', blurb: 'Just learning. Makes lots of mistakes.', sticker: 'Bunny Beater' },
+  { level: 'turtle', name: 'Turtle', face: '🐢', blurb: 'Always takes a free turn.', sticker: 'Turtle Topper' },
+  { level: 'kitty', name: 'Kitty', face: '🐱', blurb: 'Takes free turns and loves to steal.', sticker: 'Cat Catcher' },
+  { level: 'puppy', name: 'Puppy', face: '🐶', blurb: 'Steals, and guards its own rocks too.', sticker: 'Top Dog' },
+  { level: 'fox', name: 'Fox', face: '🦊', blurb: 'Has played 30,000 games.', sticker: 'Fox Outfoxer' },
+  { level: 'owl', name: 'Owl', face: '🦉', blurb: 'Thinks 2 moves ahead.', sticker: 'Wise Owl' },
+  { level: 'lion', name: 'Lion', face: '🦁', blurb: 'Thinks 4 moves ahead.', sticker: 'Lion Tamer' },
+  { level: 'dragon', name: 'Dragon', face: '🐉', blurb: 'Thinks very far ahead. Good luck!', sticker: 'Dragon Slayer' },
 ];
+
+/** Level keys from before the ladder had nine steps, mapped to the opponent of the same strength. */
+export const OLD_LEVELS: Record<string, string> = { easy: 'bunny', medium: 'fox', hard: 'lion', perfect: 'dragon' };
+
+/** The opponent after this one, or null after the Dragon. */
+export function nextOpponent(level: string): Opponent | null {
+  const index = OPPONENTS.findIndex((o) => o.level === level);
+  return index >= 0 && index < OPPONENTS.length - 1 ? OPPONENTS[index + 1] : null;
+}
 
 /** Each player's colour: bottom row (player 0) blue, top row (player 1) pink. */
 export const PLAYER_COLORS = ['#2f7bff', '#ff4f9a'] as const;
 
+/**
+ * How a steal character gets to the pocket it robs:
+ *   run    dashes in from the side, hopping
+ *   drop   falls from the sky and bounces
+ *   pop    bursts up out of the pocket itself
+ *   swoop  dives in on a curve from high up
+ */
+export type StealEntry = 'run' | 'drop' | 'pop' | 'swoop';
+
 export interface StealCharacter {
   face: string;
   word: string;
+  entry: StealEntry;
 }
 
-// Who runs across the screen on a steal, picked to suit each board.
+// Who comes to grab the rocks on a steal, picked to suit each board.
 const STEAL_CHARACTERS: Record<string, StealCharacter[]> = {
-  wood: [{ face: '🦖', word: 'CHOMP!' }, { face: '🏴‍☠️', word: 'ARRR!' }, { face: '🦝', word: 'SWIPED!' }],
-  ocean: [{ face: '🦈', word: 'CHOMP!' }, { face: '🏴‍☠️', word: 'ARRR!' }, { face: '🐙', word: 'GRABBED!' }],
-  candy: [{ face: '🦄', word: 'YOINK!' }, { face: '🐻', word: 'NOM NOM!' }, { face: '🦖', word: 'CHOMP!' }],
-  space: [{ face: '👽', word: 'ZAPPED!' }, { face: '🛸', word: 'BEAMED UP!' }, { face: '🤖', word: 'GOT EM!' }],
-  jungle: [{ face: '🦖', word: 'CHOMP!' }, { face: '🐊', word: 'SNAP!' }, { face: '🦍', word: 'MINE!' }],
-  snow: [{ face: '🐻‍❄️', word: 'GOBBLE!' }, { face: '🐧', word: 'SLIDE-SNATCH!' }, { face: '🦭', word: 'SPLASH!' }],
-  sunset: [{ face: '🐉', word: 'WHOOSH!' }, { face: '🦅', word: 'SWOOP!' }, { face: '🏴‍☠️', word: 'ARRR!' }],
-  rainbow: [{ face: '🦄', word: 'YOINK!' }, { face: '🐉', word: 'ROAR!' }, { face: '🧚', word: 'POOF!' }],
+  wood: [
+    { face: '🦖', word: 'CHOMP!', entry: 'run' },
+    { face: '🏴‍☠️', word: 'ARRR!', entry: 'swoop' },
+    { face: '🦝', word: 'SWIPED!', entry: 'run' },
+    { face: '🐿️', word: 'NUTS!', entry: 'drop' },
+    { face: '🐻', word: 'NOM NOM!', entry: 'run' },
+  ],
+  ocean: [
+    { face: '🦈', word: 'CHOMP!', entry: 'pop' },
+    { face: '🏴‍☠️', word: 'ARRR!', entry: 'swoop' },
+    { face: '🐙', word: 'GRABBED!', entry: 'pop' },
+    { face: '🐳', word: 'SPLOOSH!', entry: 'pop' },
+    { face: '🦀', word: 'PINCH!', entry: 'run' },
+  ],
+  candy: [
+    { face: '🦄', word: 'YOINK!', entry: 'run' },
+    { face: '🐻', word: 'NOM NOM!', entry: 'run' },
+    { face: '🦖', word: 'CHOMP!', entry: 'run' },
+    { face: '🐝', word: 'BUZZ!', entry: 'swoop' },
+    { face: '🐭', word: 'SQUEAK!', entry: 'pop' },
+  ],
+  space: [
+    { face: '👽', word: 'ZAPPED!', entry: 'drop' },
+    { face: '🛸', word: 'BEAMED UP!', entry: 'drop' },
+    { face: '🤖', word: "GOT 'EM!", entry: 'run' },
+    { face: '☄️', word: 'KABOOM!', entry: 'swoop' },
+    { face: '🐙', word: 'BLORP!', entry: 'pop' },
+  ],
+  jungle: [
+    { face: '🦖', word: 'CHOMP!', entry: 'run' },
+    { face: '🐊', word: 'SNAP!', entry: 'pop' },
+    { face: '🦍', word: 'MINE!', entry: 'drop' },
+    { face: '🐍', word: 'HISSS!', entry: 'pop' },
+    { face: '🐒', word: 'OOH OOH!', entry: 'swoop' },
+  ],
+  snow: [
+    { face: '🐻‍❄️', word: 'GOBBLE!', entry: 'run' },
+    { face: '🐧', word: 'SLIDE-SNATCH!', entry: 'run' },
+    { face: '🦭', word: 'SPLASH!', entry: 'pop' },
+    { face: '⛄', word: 'BRRR!', entry: 'drop' },
+    { face: '🦉', word: 'HOOT!', entry: 'swoop' },
+  ],
+  sunset: [
+    { face: '🐉', word: 'WHOOSH!', entry: 'swoop' },
+    { face: '🦅', word: 'SWOOP!', entry: 'swoop' },
+    { face: '🏴‍☠️', word: 'ARRR!', entry: 'swoop' },
+    { face: '🦂', word: 'PINCH!', entry: 'run' },
+    { face: '🐫', word: 'HUMPH!', entry: 'run' },
+  ],
+  rainbow: [
+    { face: '🦄', word: 'YOINK!', entry: 'run' },
+    { face: '🐉', word: 'ROAR!', entry: 'swoop' },
+    { face: '🧚', word: 'POOF!', entry: 'drop' },
+    { face: '🦋', word: 'FLUTTER!', entry: 'swoop' },
+    { face: '🐸', word: 'RIBBIT!', entry: 'pop' },
+  ],
 };
 
 export function randomStealCharacter(boardKey: string): StealCharacter {

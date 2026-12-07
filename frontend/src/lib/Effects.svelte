@@ -7,7 +7,9 @@
     | { id: number; kind: 'freeTurn'; chain: number; name: string; color: string }
     | { id: number; kind: 'sticker'; sticker: Sticker };
 
-  export const EFFECT_MS = { steal: 1900, freeTurn: 1300, sticker: 1900 } as const;
+  // Slow enough for a 5-year-old to watch the whole thing. Every animation below is
+  // timed from these numbers (passed in as --ms), so CSS and the game never drift apart.
+  export const EFFECT_MS = { steal: 3200, freeTurn: 2600, sticker: 3000 } as const;
 </script>
 
 <script lang="ts">
@@ -19,7 +21,7 @@
 
 {#if effect}
   {#key effect.id}
-    <div class="stage" aria-live="polite">
+    <div class="stage" aria-live="polite" style="--ms:{EFFECT_MS[effect.kind]}ms">
       {#if effect.kind === 'steal'}
         <!-- A character dashes across the board and grabs the rocks. -->
         <div class="runner" class:from-right={effect.fromRight}>{effect.face}</div>
@@ -61,7 +63,7 @@
     font-size: 180px;
     line-height: 1;
     filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35));
-    animation: run-right 1.9s ease-in-out forwards;
+    animation: run-right var(--ms) ease-in-out forwards;
   }
   .runner.from-right {
     animation-name: run-left;
@@ -79,7 +81,8 @@
     border: 6px solid var(--color);
     border-radius: 40% 60% 45% 55% / 55% 45% 60% 40%;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-    animation: pop-in 0.35s 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) both, fade-out 0.3s 1.6s forwards;
+    animation: pop-in 0.45s calc(var(--ms) * 0.24) cubic-bezier(0.3, 1.6, 0.6, 1) both,
+      fade-out 0.4s calc(var(--ms) - 0.45s) forwards;
   }
   .word {
     font-size: 64px;
@@ -102,7 +105,7 @@
     bottom: -160px;
     font-size: 130px;
     translate: -50% 0;
-    animation: launch 1.3s ease-in forwards;
+    animation: launch calc(var(--ms) * 0.9) ease-in forwards;
   }
   .trail {
     position: absolute;
@@ -110,7 +113,7 @@
     bottom: 0;
     translate: -50% 0;
     font-size: 40px;
-    animation: launch 1.3s 0.12s ease-in forwards;
+    animation: launch calc(var(--ms) * 0.9) 0.15s ease-in forwards;
   }
   .banner {
     position: absolute;
@@ -125,7 +128,7 @@
     font-weight: 900;
     white-space: nowrap;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-    animation: pop-in 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) both, fade-out 0.3s 1s forwards;
+    animation: pop-in 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) both, fade-out 0.4s calc(var(--ms) - 0.45s) forwards;
   }
 
   /* Sticker */
@@ -140,7 +143,7 @@
     padding: 18px 40px;
     text-align: center;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
-    animation: pop-in 0.4s cubic-bezier(0.3, 1.6, 0.6, 1) both, fade-out 0.3s 1.6s forwards;
+    animation: pop-in 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) both, fade-out 0.4s calc(var(--ms) - 0.45s) forwards;
   }
   .sticker-title {
     font-size: 28px;
@@ -149,7 +152,7 @@
   }
   .sticker-face {
     font-size: 110px;
-    animation: spin-in 0.8s ease-out;
+    animation: spin-in 1.1s ease-out;
   }
   .sticker-name {
     font-size: 30px;

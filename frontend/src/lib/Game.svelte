@@ -4,7 +4,7 @@
   import Board from './Board.svelte';
   import Confetti from './Confetti.svelte';
   import Effects, { EFFECT_MS, type Effect } from './Effects.svelte';
-  import HelperToggles from './HelperToggles.svelte';
+  import SettingsSheet from './SettingsSheet.svelte';
   import { api, type GameState, type MoveResult, type Preview } from './api';
   import { settings, saveSettings, STEP_DELAY_MS } from './settings.svelte';
   import { award, type Sticker } from './stickers.svelte';
@@ -15,8 +15,12 @@
 
   interface Props {
     onmenu: () => void;
+    /** True while the menu is showing: the game stays alive behind it but nothing moves. */
+    paused?: boolean;
+    /** Told who a game in progress is between ("vs 🦉 Owl"), or null once it is over. */
+    onstatus?: (inProgress: string | null) => void;
   }
-  let { onmenu }: Props = $props();
+  let { onmenu, paused = false, onstatus }: Props = $props();
 
   type Player = 0 | 1;
   type ReactionKind = keyof typeof REACTIONS;
@@ -26,8 +30,10 @@
     | Omit<Extract<Effect, { kind: 'freeTurn' }>, 'id'>
     | Omit<Extract<Effect, { kind: 'sticker' }>, 'id'>;
 
-  const theme = boardByKey(settings.board);
-  const rockSet = rocksByKey(settings.rocks);
+  // Board and rocks can change mid-game from the settings sheet. Opponent and
+  // players can't: those start a new game from the menu.
+  let theme = $derived(boardByKey(settings.board));
+  let rockSet = $derived(rocksByKey(settings.rocks));
   const opponent = opponentByLevel(settings.level);
   const vsComputer = settings.players === 1;
   const names = vsComputer ? [settings.names[0] || 'You', opponent.name] : settings.names.map((n, i) => n || `Player ${i + 1}`);
@@ -50,7 +56,7 @@
   let reaction: { id: number; text: string } | null = $state(null);
   let effect: Effect | null = $state(null);
   let shaking = $state(false);
-  let helpersOpen = $state(false);
+  let settingsOpen = $state(false);
   let effectCounter = 0;
   let lastAnnounced = -1;
 
@@ -96,7 +102,15 @@
     return `Drops ${hoveredMove.sow_path.length} rocks. Watch where they go!`;
   });
 
-  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  let holding = $derived(paused || settingsOpen);
+
+  // Every pause in the game goes through here. While the menu or the settings
+  // sheet is open, the game holds at its next step, so nobody misses a move.
+  async function sleep(ms: number) {
+    await wait(ms);
+    while (holding) await wait(120);
+  }
   const isHuman = (player: number) => !vsComputer || player === 0;
 
   // ---------------------------------------------------------------- game flow
@@ -116,6 +130,7 @@
     const first: Player =
       settings.starter === 'random' ? (Math.random() < 0.5 ? 0 : 1) : settings.starter === 'me' ? 0 : 1;
     state = await api.newGame(settings.rocksPerPocket, first);
+    onstatus?.(vsComputer ? `vs ${opponent.face} ${opponent.name}` : `${names[0]} vs ${names[1]}`);
     shown = [...state.board];
     positionId += 1;
     await afterMove(gameId, `${names[first]} goes first!`);
@@ -170,6 +185,8 @@
   // Replays the server's trace one rock at a time, then celebrates.
   async function animate(pocket: number, result: MoveResult, mover: Player, id: number) {
     const delay = STEP_DELAY_MS[settings.speed];
+    await sleep(0); // don't pick up the rocks while the game is paused
+    if (id !== gameId) return;
     lit = pocket;
     shown[pocket] = 0;
     await sleep(delay);
@@ -266,7 +283,7 @@
     const id = toast.id;
     setTimeout(() => {
       if (toast?.id === id) toast = null;
-    }, 1400);
+    }, 2200);
   }
 
   // Big "whose turn" banner whenever the turn changes hands.
@@ -281,7 +298,7 @@
     const id = banner.id;
     setTimeout(() => {
       if (banner?.id === id) banner = null;
-    }, 1300);
+    }, 1900);
   }
 
   // The computer opponent's speech bubble.
@@ -291,7 +308,7 @@
     const id = reaction.id;
     setTimeout(() => {
       if (reaction?.id === id) reaction = null;
-    }, 1900);
+    }, 2800);
   }
 
   // ---------------------------------------------------------------- helpers and stickers
@@ -323,6 +340,7 @@
   async function finishGame() {
     if (!state) return;
     busy = true; // hold the result card until the stickers are counted
+    onstatus?.(null);
     const winningPlayer = state.winner;
     const humanWon = winningPlayer !== null && winningPlayer !== -1 && isHuman(winningPlayer);
     if (humanWon) {
@@ -391,15 +409,10 @@
     <button class="pill" onclick={startGame}>🔄 New game</button>
     <button class="pill" onclick={undo} disabled={busy || history.length === 0}>↩️ Undo</button>
     <button class="pill" onclick={askHint} disabled={!humanTurn || busy}>💡 Hint</button>
-    <button class="pill" class:open={helpersOpen} onclick={() => (helpersOpen = !helpersOpen)}>🧸 Helpers</button>
+    <button class="pill" class:open={settingsOpen} onclick={() => (settingsOpen = true)}>⚙️ Settings</button>
     <button class="pill" onclick={toggleSound}>{settings.muted ? '🔇' : '🔊'}</button>
   </header>
 
-  {#if helpersOpen}
-    <div class="helpers" transition:fly={{ y: -10, duration: 150 }}>
-      <HelperToggles />
-    </div>
-  {/if}
 
   <div
     class="player top" class:active={activePlayer === 1}
@@ -457,6 +470,10 @@
 
   <Effects {effect} />
 
+  {#if settingsOpen}
+    <SettingsSheet onclose={() => (settingsOpen = false)} />
+  {/if}
+
   {#if state?.is_over && !busy}
     {#if !vsComputer || state.winner === 0}<Confetti />{/if}
     <div class="overlay">
@@ -509,12 +526,6 @@
   header .open {
     background: #fff;
     box-shadow: 0 0 0 3px #2fbf71;
-  }
-  .helpers {
-    background: rgba(255, 255, 255, 0.85);
-    border-radius: 24px;
-    padding: 12px 16px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
   }
   .player {
     position: relative;

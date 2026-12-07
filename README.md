@@ -24,7 +24,13 @@ You need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) inst
 - When one side runs out of rocks, each player keeps the rocks left on their
   own side. Most rocks wins.
 
-Buttons in the game: Undo, Hint (shows the move the Dragon would play), Helpers, sound on/off.
+Buttons in the game: Menu, New game, Undo, Hint (shows the move the Dragon would play),
+⚙️ Settings, sound on/off.
+
+- **Menu** keeps your game: it waits behind the menu, and "Back to my game" picks it up again.
+  "New game" (or "Play!") starts over.
+- **⚙️ Settings** changes helpers, speed, sound, board and rocks right away, mid-game. The game
+  waits while it is open. Opponent, players and rocks per pocket are set from the menu.
 
 ## Helpers and fun (each can be turned off)
 

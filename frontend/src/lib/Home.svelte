@@ -1,18 +1,22 @@
 <script lang="ts">
+  import BoardPicker from './BoardPicker.svelte';
   import HelperToggles from './HelperToggles.svelte';
-  import Pocket from './Pocket.svelte';
+  import RockPicker from './RockPicker.svelte';
+  import SpeedPicker from './SpeedPicker.svelte';
   import StickerBook from './StickerBook.svelte';
   import { settings, saveSettings } from './settings.svelte';
-  import { BOARDS, ROCKS, OPPONENTS, boardByKey, rocksByKey } from './themes';
+  import { OPPONENTS, boardByKey } from './themes';
 
   interface Props {
     onplay: () => void;
+    /** Set while a game is waiting behind the menu: who it is between, e.g. "vs 🦉 Owl". */
+    pausedGame?: string | null;
+    onresume?: () => void;
   }
-  let { onplay }: Props = $props();
+  let { onplay, pausedGame = null, onresume }: Props = $props();
 
   let showRules = $state(false);
   let theme = $derived(boardByKey(settings.board));
-  let rockSet = $derived(rocksByKey(settings.rocks));
 
   function choose<K extends keyof typeof settings>(key: K, value: (typeof settings)[K]) {
     settings[key] = value;
@@ -32,6 +36,13 @@
       class="bounce" style="animation-delay:.4s">e</span><span class="bounce" style="animation-delay:.5s">t</span><span
       class="bounce" style="animation-delay:.6s">s</span>
   </h1>
+
+  {#if pausedGame && onresume}
+    <div class="resume">
+      <button class="big resume-button" onclick={onresume}>▶ Back to my game</button>
+      <span class="resume-note">{pausedGame}</span>
+    </div>
+  {/if}
 
   <section>
     <h2>Who's playing?</h2>
@@ -69,28 +80,12 @@
 
   <section>
     <h2>Pick a board</h2>
-    <div class="choices wrap">
-      {#each BOARDS as board (board.key)}
-        <button class="swatch" class:picked={settings.board === board.key} onclick={() => choose('board', board.key)}>
-          <span class="preview" style="background:{board.board};border-color:{board.rim}">{board.icon}</span>
-          {board.name}
-        </button>
-      {/each}
-    </div>
+    <BoardPicker />
   </section>
 
   <section>
     <h2>Pick your rocks</h2>
-    <div class="choices wrap">
-      {#each ROCKS as rocks (rocks.key)}
-        <button class="swatch" class:picked={settings.rocks === rocks.key} onclick={() => choose('rocks', rocks.key)}>
-          <span class="rock-preview" style="background:{theme.board};border-color:{theme.rim}">
-            <Pocket index={3} count={5} {theme} rockSet={rocks} />
-          </span>
-          {rocks.name}
-        </button>
-      {/each}
-    </div>
+    <RockPicker />
   </section>
 
   <section class="options">
@@ -116,11 +111,7 @@
     </label>
     <label>
       Speed
-      <span class="segmented">
-        <button class:picked={settings.speed === 'slow'} onclick={() => choose('speed', 'slow')}>🐢</button>
-        <button class:picked={settings.speed === 'normal'} onclick={() => choose('speed', 'normal')}>🚶</button>
-        <button class:picked={settings.speed === 'fast'} onclick={() => choose('speed', 'fast')}>🐇</button>
-      </span>
+      <SpeedPicker />
     </label>
   </section>
 
@@ -129,7 +120,7 @@
     <HelperToggles />
   </section>
 
-  <button class="big play" onclick={play}>Play! ▶</button>
+  <button class="big play" onclick={play}>{pausedGame ? 'New game ▶' : 'Play! ▶'}</button>
 
   <section>
     <StickerBook />
@@ -187,9 +178,6 @@
     gap: 12px;
     justify-content: center;
   }
-  .choices.wrap {
-    flex-wrap: wrap;
-  }
   .choice {
     display: flex;
     flex-direction: column;
@@ -219,45 +207,10 @@
   .emoji {
     font-size: 40px;
   }
-  .picked {
-    border-color: #ff5fa2 !important;
+  .choice.picked {
+    border-color: #ff5fa2;
     box-shadow: 0 0 0 3px #ffd1e6, 0 6px 16px rgba(0, 0, 0, 0.15);
     transform: translateY(-2px);
-  }
-  .swatch {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    width: 104px;
-    padding: 8px;
-    border-radius: 18px;
-    border: 4px solid transparent;
-    background: #fff;
-    font-weight: 700;
-    font-size: 14px;
-    color: #3d2a5c;
-    cursor: pointer;
-  }
-  .preview {
-    width: 76px;
-    height: 46px;
-    border-radius: 24px;
-    border: 4px solid;
-    display: grid;
-    place-items: center;
-    font-size: 24px;
-  }
-  .rock-preview {
-    width: 70px;
-    height: 70px;
-    border-radius: 20px;
-    border: 3px solid;
-    padding: 2px;
-    box-sizing: border-box;
-  }
-  .rock-preview :global(.badge) {
-    display: none;
   }
   .names {
     display: flex;
@@ -289,27 +242,26 @@
     align-items: center;
     gap: 10px;
   }
-  .segmented {
-    display: inline-flex;
-    background: #fff;
-    border-radius: 14px;
-    padding: 3px;
-    gap: 3px;
+  .resume {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
   }
-  .segmented button {
-    font: inherit;
+  .resume-button {
+    font-size: 30px;
+    padding: 14px 44px;
+    background: linear-gradient(180deg, #5fdc96, #2fbf71);
+    box-shadow: 0 6px 0 #1f8a50;
+    animation: glow 1.6s ease-in-out infinite;
+  }
+  .resume-note {
     font-size: 18px;
-    padding: 4px 14px;
-    border: 3px solid transparent;
-    border-radius: 11px;
-    background: none;
-    cursor: pointer;
+    font-weight: 800;
     color: #3d2a5c;
   }
-  .segmented button.picked {
-    background: #ffe0ef;
-    transform: none;
-    box-shadow: none;
+  @keyframes glow {
+    50% { filter: brightness(1.12); transform: scale(1.04); }
   }
   .play {
     font-size: 34px;

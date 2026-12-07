@@ -1,0 +1,114 @@
+"""The contract every game in the playroom implements.
+
+Two parts, kept apart on purpose:
+
+`Rules` is the game itself: what a position is, which moves are legal, what a
+move does, who won, and how good a position looks. Search, computer players
+and the ladder only ever talk to this, so they work for every game. In
+reinforcement-learning terms it is a perfect *model* of the environment
+(Sutton & Barto §8.1): deterministic, known, and free to query.
+
+`GameDefinition` wraps the rules for the web: how positions and moves travel
+as JSON, what the screen needs to animate a move, the kids' helpers, and the
+difficulty levels. The server builds one set of routes per definition.
+
+Adding a game = write one `Rules` class + one `GameDefinition` and register it
+in `playroom.games`. See docs/ADDING_A_GAME.md.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Hashable, Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+DRAW = -1  # what `winner` returns for a tie
+
+
+class Rules[State: Hashable, Move](Protocol):
+    """A two-player game with no luck and no hidden information.
+
+    Players are 0 and 1. States must be immutable and hashable: search keeps
+    a table of positions it has already scored.
+    """
+
+    def to_move(self, state: State) -> int:
+        """Whose turn it is. May be the same player twice in a row (free turns)."""
+        ...
+
+    def legal_moves(self, state: State) -> Sequence[Move]:
+        """Every move the player to move may make. Empty once the game is over.
+
+        Put the most promising moves first if you can (captures, free turns):
+        alpha-beta search prunes far more when good moves come early.
+        """
+        ...
+
+    def apply(self, state: State, move: Move) -> State:
+        """The position after `move`. Never changes `state` itself."""
+        ...
+
+    def winner(self, state: State) -> int | None:
+        """0 or 1 for the winner, DRAW for a tie, None while the game goes on."""
+        ...
+
+    def score(self, state: State, player: int) -> float:
+        """How good the position looks for `player`: positive is good, 0 is even.
+
+        A hand-written guess (material, rocks in the store...). Search uses it
+        where it stops looking ahead, and to prefer bigger wins.
+        """
+        ...
+
+
+@dataclass(frozen=True)
+class Level:
+    """One difficulty level: a key the browser sends, and how to build the player.
+
+    Names, faces and blurbs live in the frontend; this side only knows how
+    the level plays.
+    """
+
+    key: str
+    how_it_plays: str
+    build: Callable[[], Any]  # () -> a player with .choose(state) -> move
+
+
+@dataclass(frozen=True)
+class GameDefinition[State, Move]:
+    """Everything the web server needs to offer a game.
+
+    Attributes:
+        key: URL name, e.g. "checkers" -> /api/checkers/...
+        title: shown in logs and the API listing.
+        rules: the game itself.
+        levels: computer opponents, weakest first.
+        new_game: options from the browser (dict) -> starting position.
+        state_from_json / state_to_json: positions over the wire. state_to_json
+            should include what the screen needs: legal moves, winner...
+        move_from_json / move_to_json: moves over the wire.
+        describe_move: (state, move) -> what happened, for the animation.
+            Must include "state": the new position as JSON.
+        helpers: state -> hints for children (good moves, pieces in danger).
+        hint_seconds: thinking time for the Hint button.
+    """
+
+    key: str
+    title: str
+    rules: Rules[State, Move]
+    levels: Sequence[Level]
+    new_game: Callable[[dict], State]
+    state_from_json: Callable[[dict], State]
+    state_to_json: Callable[[State], dict]
+    move_from_json: Callable[[Any], Move]
+    move_to_json: Callable[[Move], Any]
+    describe_move: Callable[[State, Move], dict]
+    helpers: Callable[[State], dict]
+    hint_seconds: float = 0.6
+
+    def level(self, key: str) -> Level:
+        """Look up a level by key; ValueError if there is no such level."""
+        for level in self.levels:
+            if level.key == key:
+                return level
+        raise ValueError(f"{self.key} has no level {key!r}")

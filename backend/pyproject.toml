@@ -1,7 +1,7 @@
 [project]
-name = "pockets"
+name = "playroom"
 version = "0.1.0"
-description = "Pockets: a mancala game with learned computer opponents"
+description = "Playroom: two-player games for children (Pockets, Checkers...) with computer opponents"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.115",
@@ -11,9 +11,9 @@ dependencies = [
 ]
 
 [project.scripts]
-pockets = "pockets.server:main"
-pockets-train = "pockets.train:main"
-pockets-ladder = "pockets.ladder:main"
+playroom = "playroom.server:main"
+playroom-ladder = "playroom.ladder:main"
+pockets-train = "playroom.games.pockets.train:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
@@ -23,7 +23,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/pockets"]
+packages = ["src/playroom"]
 
 [tool.ruff]
 line-length = 110

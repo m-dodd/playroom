@@ -41,6 +41,36 @@ export function capture() {
   [440, 554, 659, 880].forEach((f, i) => tone(f, i * 0.06, 0.2, 'square', 0.07));
 }
 
+/** A big munch for a steal: two low bites then a gulp. */
+export function chomp() {
+  tone(180, 0, 0.12, 'square', 0.12);
+  tone(140, 0.16, 0.12, 'square', 0.12);
+  tone(330, 0.36, 0.08, 'sine', 0.12);
+  tone(220, 0.44, 0.2, 'sine', 0.12);
+}
+
+/** Rocket launch for a free turn: a rising whistle. */
+export function whoosh() {
+  const ctx = audio();
+  if (!ctx) return;
+  const oscillator = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const start = ctx.currentTime;
+  oscillator.type = 'sawtooth';
+  oscillator.frequency.setValueAtTime(220, start);
+  oscillator.frequency.exponentialRampToValueAtTime(1400, start + 0.6);
+  gain.gain.setValueAtTime(0.05, start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.65);
+  oscillator.connect(gain).connect(ctx.destination);
+  oscillator.start(start);
+  oscillator.stop(start + 0.7);
+}
+
+/** Sticker earned: a bright little jingle. */
+export function sticker() {
+  [988, 1319, 1568].forEach((f, i) => tone(f, i * 0.09, 0.25, 'sine', 0.13));
+}
+
 export function win() {
   [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i * 0.13, 0.3, 'triangle', 0.18));
 }

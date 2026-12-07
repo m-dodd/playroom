@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from pockets.agents import LEVELS, PerfectPlayer, get_player
-from pockets.game import BOARD_SIZE, State, new_game, play, winner
+from pockets.game import BOARD_SIZE, State, move_previews, new_game, play, pockets_in_danger, winner
 
 FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
 
@@ -106,6 +106,13 @@ def computer(request: ComputerRequest) -> dict:
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     return {"pocket": player.choose(state)}
+
+
+@app.post("/api/preview")
+def preview(request: StateModel) -> dict:
+    """What each legal move would do, and which pockets are in danger (kids' helpers)."""
+    state = request.to_state()
+    return {"moves": move_previews(state), "danger": pockets_in_danger(state)}
 
 
 @app.post("/api/hint")

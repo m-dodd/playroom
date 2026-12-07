@@ -24,7 +24,22 @@ You need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) inst
 - When one side runs out of rocks, each player keeps the rocks left on their
   own side. Most rocks wins.
 
-Buttons in the game: Undo, Hint (shows the move the Dragon would play), sound on/off.
+Buttons in the game: Undo, Hint (shows the move the Dragon would play), Helpers, sound on/off.
+
+## Helpers and fun (each can be turned off)
+
+- **Arrows** show which way the rocks travel.
+- **Good moves** puts a star on pockets that earn a free turn and a 💥 on steals.
+- **Danger** puts ⚠️ on your pockets that could be stolen right now.
+- **Where it lands**: point at a pocket to see each rock's drop numbered.
+- **Fun effects**: a character runs across the screen on every steal (dinosaur,
+  pirate, shark, alien... picked to suit the board), a rocket for free turns,
+  sparkles in the stores, and Bunny/Fox/Owl/Dragon react in speech bubbles.
+- **Sticker book**: 12 stickers to earn (beat each opponent, giant steal, three
+  free turns in a row, comeback win...). Kept on this computer.
+
+Whose turn it is shows in the player's colour (blue bottom, pink top): their
+row glows, the other row fades, and a banner pops up when the turn changes.
 
 ## The opponents
 

@@ -1,6 +1,7 @@
 // Player choices, remembered between visits in localStorage.
 
 export interface Settings {
+  version: number;
   players: 1 | 2;
   level: string;
   board: string;
@@ -10,12 +11,20 @@ export interface Settings {
   names: [string, string];
   speed: 'slow' | 'normal' | 'fast';
   muted: boolean;
-  showArrows: boolean; // direction arrows on the board, for players still learning
+  // Helpers for players still learning
+  showArrows: boolean; // which way the rocks travel
+  showStars: boolean; // star free-turn moves, mark steals
+  showDanger: boolean; // warn about pockets that could be stolen
+  showPreview: boolean; // point at a pocket to see where its rocks land
+  // Fun
+  funEffects: boolean; // steal characters, rockets, sparkles, reactions
 }
 
 const STORAGE_KEY = 'pockets-settings';
+const SETTINGS_VERSION = 2;
 
 const DEFAULTS: Settings = {
+  version: SETTINGS_VERSION,
   players: 1,
   level: 'easy',
   board: 'wood',
@@ -23,15 +32,23 @@ const DEFAULTS: Settings = {
   rocksPerPocket: 4,
   starter: 'me',
   names: ['Player 1', 'Player 2'],
-  speed: 'normal',
+  speed: 'slow',
   muted: false,
   showArrows: true,
+  showStars: true,
+  showDanger: true,
+  showPreview: true,
+  funEffects: true,
 };
 
 function load(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-    return { ...DEFAULTS, ...saved };
+    const merged: Settings = { ...DEFAULTS, ...saved };
+    // Version 2 made slow the default; move earlier saves to slow once.
+    if ((saved.version ?? 1) < 2) merged.speed = 'slow';
+    merged.version = SETTINGS_VERSION;
+    return merged;
   } catch {
     return { ...DEFAULTS };
   }
@@ -43,4 +60,4 @@ export function saveSettings() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 }
 
-export const STEP_DELAY_MS = { slow: 380, normal: 230, fast: 110 } as const;
+export const STEP_DELAY_MS = { slow: 400, normal: 240, fast: 120 } as const;

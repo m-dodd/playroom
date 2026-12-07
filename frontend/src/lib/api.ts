@@ -29,6 +29,18 @@ export interface MoveResult {
   sweep: SweepStep[];
 }
 
+export interface MovePreview {
+  pocket: number;
+  sow_path: number[];
+  extra_turn: boolean;
+  steal: number;
+}
+
+export interface Preview {
+  moves: MovePreview[];
+  danger: { pocket: number; rocks: number }[];
+}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
     method: 'POST',
@@ -51,4 +63,5 @@ export const api = {
   computer: (state: GameState, level: string) =>
     post<{ pocket: number }>('/api/computer', { state: slim(state), level }),
   hint: (state: GameState) => post<{ pocket: number }>('/api/hint', slim(state)),
+  preview: (state: GameState) => post<Preview>('/api/preview', slim(state)),
 };

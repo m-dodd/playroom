@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from pockets.game import State, apply_move, new_game, play, step
+from pockets.game import State, apply_move, move_previews, new_game, play, pockets_in_danger, step
 
 
 def test_first_pocket_lands_in_store_for_extra_turn() -> None:
@@ -59,6 +59,32 @@ def test_game_end_sweeps_leftovers() -> None:
     assert result.state.is_over
     assert result.state.board[13] == 27
     assert not result.extra_turn
+
+
+def test_previews_flag_free_turns_and_steals() -> None:
+    # Arrange: pocket 0 steals (lands in empty pocket 1 facing 5), pocket 3 reaches the store
+    board = [1, 0, 3, 3, 3, 3, 0, 3, 3, 3, 3, 5, 3, 0]
+    state = State(tuple(board), 0)
+
+    # Act
+    previews = {p["pocket"]: p for p in move_previews(state)}
+
+    # Assert
+    assert previews[0]["steal"] == 6
+    assert previews[3]["extra_turn"]
+    assert previews[3]["sow_path"] == [4, 5, 6]
+
+
+def test_danger_lists_pockets_the_opponent_could_steal() -> None:
+    # Arrange: player 1's pocket 7 holds 1 rock, landing in empty pocket 8, which faces pocket 4
+    board = [3, 3, 3, 3, 6, 3, 0, 1, 0, 3, 3, 3, 3, 0]
+    state = State(tuple(board), 0)
+
+    # Act
+    danger = pockets_in_danger(state)
+
+    # Assert
+    assert {"pocket": 4, "rocks": 6} in danger
 
 
 def test_fast_step_matches_traced_play() -> None:

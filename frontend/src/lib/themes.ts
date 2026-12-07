@@ -108,6 +108,43 @@ export const OPPONENTS: Opponent[] = [
   { level: 'perfect', name: 'Dragon', face: '🐉', blurb: 'Thinks very far ahead. Good luck!' },
 ];
 
-export const boardByKey = (key: string) => BOARDS.find((b) => b.key === key) ?? BOARDS[0];
+/** Each player's colour: bottom row (player 0) blue, top row (player 1) pink. */
+export const PLAYER_COLORS = ['#2f7bff', '#ff4f9a'] as const;
+
+export interface StealCharacter {
+  face: string;
+  word: string;
+}
+
+// Who runs across the screen on a steal, picked to suit each board.
+const STEAL_CHARACTERS: Record<string, StealCharacter[]> = {
+  wood: [{ face: '🦖', word: 'CHOMP!' }, { face: '🏴‍☠️', word: 'ARRR!' }, { face: '🦝', word: 'SWIPED!' }],
+  ocean: [{ face: '🦈', word: 'CHOMP!' }, { face: '🏴‍☠️', word: 'ARRR!' }, { face: '🐙', word: 'GRABBED!' }],
+  candy: [{ face: '🦄', word: 'YOINK!' }, { face: '🐻', word: 'NOM NOM!' }, { face: '🦖', word: 'CHOMP!' }],
+  space: [{ face: '👽', word: 'ZAPPED!' }, { face: '🛸', word: 'BEAMED UP!' }, { face: '🤖', word: 'GOT EM!' }],
+  jungle: [{ face: '🦖', word: 'CHOMP!' }, { face: '🐊', word: 'SNAP!' }, { face: '🦍', word: 'MINE!' }],
+  snow: [{ face: '🐻‍❄️', word: 'GOBBLE!' }, { face: '🐧', word: 'SLIDE-SNATCH!' }, { face: '🦭', word: 'SPLASH!' }],
+  sunset: [{ face: '🐉', word: 'WHOOSH!' }, { face: '🦅', word: 'SWOOP!' }, { face: '🏴‍☠️', word: 'ARRR!' }],
+  rainbow: [{ face: '🦄', word: 'YOINK!' }, { face: '🐉', word: 'ROAR!' }, { face: '🧚', word: 'POOF!' }],
+};
+
+export function randomStealCharacter(boardKey: string): StealCharacter {
+  const choices = STEAL_CHARACTERS[boardKey] ?? STEAL_CHARACTERS.wood;
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+
+// What the computer opponent says when things happen.
+export const REACTIONS = {
+  theySteal: ['Yum! 😋', 'Mine now! 😜', 'Hee hee! 🤭'],
+  youSteal: ['Hey!! 😱', 'Oh no! 😵', 'My rocks! 😭'],
+  youFreeTurn: ['Ooh, nice! 😮', 'Sneaky! 🤨', 'Wow! 😲'],
+  theyFreeTurn: ['Again! 😎', 'One more go! 🤩'],
+};
+
+export function randomLine(lines: string[]): string {
+  return lines[Math.floor(Math.random() * lines.length)];
+}
+
+export const boardByKey =(key: string) => BOARDS.find((b) => b.key === key) ?? BOARDS[0];
 export const rocksByKey = (key: string) => ROCKS.find((r) => r.key === key) ?? ROCKS[0];
 export const opponentByLevel = (level: string) => OPPONENTS.find((o) => o.level === level) ?? OPPONENTS[0];

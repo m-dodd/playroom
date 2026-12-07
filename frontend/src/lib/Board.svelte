@@ -1,6 +1,6 @@
 <script lang="ts">
   import Pocket from './Pocket.svelte';
-  import type { BoardTheme, RockSet } from './themes';
+  import { PLAYER_COLORS, type BoardTheme, type RockSet } from './themes';
 
   interface Props {
     board: number[];
@@ -10,29 +10,60 @@
     lit: number | null;
     hinted: number | null;
     showArrows: boolean;
+    activePlayer: 0 | 1 | null; // whose row glows; null when nobody (game over)
+    markers?: Record<number, string[]>; // helper badges per slot
+    previewPath?: number[]; // slots the hovered pocket's rocks would drop into
+    sparkles?: boolean;
     onpick: (index: number) => void;
+    onhover?: (index: number | null) => void;
   }
 
-  let { board, theme, rockSet, playable, lit, hinted, showArrows, onpick }: Props = $props();
+  let {
+    board, theme, rockSet, playable, lit, hinted, showArrows, activePlayer,
+    markers = {}, previewPath = [], sparkles = false, onpick, onhover,
+  }: Props = $props();
 
   // Top row runs right-to-left so sowing goes counter-clockwise around the board.
   const TOP_ROW = [12, 11, 10, 9, 8, 7];
   const BOTTOM_ROW = [0, 1, 2, 3, 4, 5];
   const ARROW_SLOTS = [0, 1, 2, 3, 4, 5];
   const PULSE_STEP_SECONDS = 0.18;
+
+  // Which rock (1, 2, 3...) lands in each slot; a slot passed twice shows the later number.
+  let dropNumbers = $derived.by(() => {
+    const numbers: Record<number, number> = {};
+    previewPath.forEach((slot, step) => (numbers[slot] = step + 1));
+    return numbers;
+  });
+  let lastDrop = $derived(previewPath.length ? previewPath[previewPath.length - 1] : null);
+  // Landing numbers in a store use the mover's colour, like the pockets.
+  let storeGlow = $derived(activePlayer === null ? undefined : PLAYER_COLORS[activePlayer]);
+
+  function rowClass(player: 0 | 1): string {
+    if (activePlayer === null) return '';
+    return activePlayer === player ? 'active' : 'waiting';
+  }
 </script>
+
+{#snippet pocket(i: number, player: 0 | 1, badgeBelow: boolean)}
+  <Pocket
+    index={i} count={board[i]} {theme} {rockSet} {badgeBelow}
+    playable={playable.includes(i)} lit={lit === i} hinted={hinted === i}
+    glow={PLAYER_COLORS[player]} markers={markers[i] ?? []}
+    dropNumber={dropNumbers[i] ?? null} dropLast={lastDrop === i}
+    {onpick} {onhover}
+  />
+{/snippet}
 
 <div class="board" style="--board:{theme.board};--rim:{theme.rim};--arrow:{theme.glow}">
   <div class="store left">
-    <Pocket index={13} count={board[13]} {theme} {rockSet} isStore lit={lit === 13} />
+    <Pocket
+      index={13} count={board[13]} {theme} {rockSet} isStore lit={lit === 13} {sparkles} glow={storeGlow}
+      ownerColor={PLAYER_COLORS[1]} dropNumber={dropNumbers[13] ?? null} dropLast={lastDrop === 13}
+    />
   </div>
-  <div class="row top">
-    {#each TOP_ROW as i (i)}
-      <Pocket
-        index={i} count={board[i]} {theme} {rockSet} badgeBelow={false}
-        playable={playable.includes(i)} lit={lit === i} hinted={hinted === i} {onpick}
-      />
-    {/each}
+  <div class="row top {rowClass(1)}" style="--player:{PLAYER_COLORS[1]}">
+    {#each TOP_ROW as i (i)}{@render pocket(i, 1, false)}{/each}
   </div>
 
   <!-- Which way the rocks travel: left along the top, right along the bottom.
@@ -52,16 +83,14 @@
     {/if}
   </div>
 
-  <div class="row bottom">
-    {#each BOTTOM_ROW as i (i)}
-      <Pocket
-        index={i} count={board[i]} {theme} {rockSet}
-        playable={playable.includes(i)} lit={lit === i} hinted={hinted === i} {onpick}
-      />
-    {/each}
+  <div class="row bottom {rowClass(0)}" style="--player:{PLAYER_COLORS[0]}">
+    {#each BOTTOM_ROW as i (i)}{@render pocket(i, 0, true)}{/each}
   </div>
   <div class="store right">
-    <Pocket index={6} count={board[6]} {theme} {rockSet} isStore lit={lit === 6} />
+    <Pocket
+      index={6} count={board[6]} {theme} {rockSet} isStore lit={lit === 6} {sparkles} glow={storeGlow}
+      ownerColor={PLAYER_COLORS[0]} dropNumber={dropNumbers[6] ?? null} dropLast={lastDrop === 6}
+    />
   </div>
 
   {#if showArrows}
@@ -76,7 +105,6 @@
     </svg>
   {/if}
 </div>
-
 <style>
   .board {
     position: relative;
@@ -97,6 +125,22 @@
     grid-template-columns: repeat(6, 1fr);
     gap: 12px;
     grid-column: 2;
+    padding: 8px 10px;
+    border-radius: 999px;
+    transition: opacity 0.3s, filter 0.3s, box-shadow 0.3s, background 0.3s;
+  }
+  /* Whose turn: their row glows in their colour, the other row fades back. */
+  .row.active {
+    background: color-mix(in srgb, var(--player) 30%, transparent);
+    box-shadow: 0 0 0 4px var(--player), 0 0 28px var(--player);
+    animation: breathe 1.6s ease-in-out infinite;
+  }
+  .row.waiting {
+    opacity: 0.5;
+    filter: saturate(0.5);
+  }
+  @keyframes breathe {
+    50% { box-shadow: 0 0 0 4px var(--player), 0 0 10px var(--player); }
   }
   .row.top {
     grid-row: 1;

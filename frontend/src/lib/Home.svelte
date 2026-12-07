@@ -1,5 +1,7 @@
 <script lang="ts">
+  import HelperToggles from './HelperToggles.svelte';
   import Pocket from './Pocket.svelte';
+  import StickerBook from './StickerBook.svelte';
   import { settings, saveSettings } from './settings.svelte';
   import { BOARDS, ROCKS, OPPONENTS, boardByKey, rocksByKey } from './themes';
 
@@ -113,13 +115,6 @@
       </span>
     </label>
     <label>
-      Arrows
-      <span class="segmented">
-        <button class:picked={settings.showArrows} onclick={() => choose('showArrows', true)}>On</button>
-        <button class:picked={!settings.showArrows} onclick={() => choose('showArrows', false)}>Off</button>
-      </span>
-    </label>
-    <label>
       Speed
       <span class="segmented">
         <button class:picked={settings.speed === 'slow'} onclick={() => choose('speed', 'slow')}>🐢</button>
@@ -129,7 +124,16 @@
     </label>
   </section>
 
+  <section>
+    <h2>Helpers</h2>
+    <HelperToggles />
+  </section>
+
   <button class="big play" onclick={play}>Play! ▶</button>
+
+  <section>
+    <StickerBook />
+  </section>
 
   <button class="link" onclick={() => (showRules = !showRules)}>{showRules ? 'Hide' : 'How to play'}</button>
   {#if showRules}
@@ -137,7 +141,7 @@
       <li>👆 Pick a pocket on your side. Its rocks are dropped one by one into the next pockets, going around the board.</li>
       <li>🏠 Your store is the big pocket on your right. Rocks there are your points.</li>
       <li>🎉 If your last rock lands in your store, you get a free turn!</li>
-      <li>💥 If your last rock lands in an empty pocket on your side, you capture it plus all the rocks across from it.</li>
+      <li>💥 If your last rock lands in an empty pocket on your side, you steal it plus all the rocks across from it.</li>
       <li>🏁 When one side runs out of rocks, the game ends. Most rocks in their store wins!</li>
     </ul>
   {/if}

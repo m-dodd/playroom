@@ -218,6 +218,44 @@ def _sweep_if_over(board: list[int]) -> list[dict]:
     return sweep
 
 
+def move_previews(state: State) -> list[dict]:
+    """What every legal move would do, for the kids' helpers (stars and landing preview).
+
+    Returns one entry per legal pocket: the slots its rocks drop into, whether
+    it earns a free turn, and how many rocks it would steal (0 if none).
+    """
+    previews = []
+    for pocket in state.legal_moves():
+        result = play(state, pocket)
+        previews.append(
+            {
+                "pocket": pocket,
+                "sow_path": result.sow_path,
+                "extra_turn": result.extra_turn,
+                "steal": result.capture["rocks"] if result.capture else 0,
+            }
+        )
+    return previews
+
+
+def pockets_in_danger(state: State) -> list[dict]:
+    """The mover's pockets the opponent could steal if it were their turn right now.
+
+    A hint for children ("move these rocks before they get taken"), not a
+    full look-ahead: the mover's own move will change the board first.
+    """
+    if state.is_over:
+        return []
+    opponent_view = State(state.board, 1 - state.to_move)
+    danger: dict[int, int] = {}
+    for pocket in opponent_view.legal_moves():
+        capture = play(opponent_view, pocket).capture
+        if capture:
+            target = capture["opposite"]
+            danger[target] = state.board[target]
+    return [{"pocket": p, "rocks": rocks} for p, rocks in sorted(danger.items())]
+
+
 def winner(state: State) -> int | None:
     """0 or 1 for the winner, -1 for a tie, None while the game is still going."""
     if not state.is_over:

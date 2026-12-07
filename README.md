@@ -36,7 +36,8 @@ banner pops up when the turn changes.
 
 Easiest first, the same nine animals in every game. Each one wins about 60-80%
 of games against the one before it, so children can climb one small step at a
-time. Beating one earns its sticker, and the win card offers the next.
+time (measured: Pockets 0.56-0.81 a step, Checkers 0.60-0.81; the numbers are
+above `LEVELS` in each game's `definition.py`). Beating one earns its sticker, and the win card offers the next.
 
 | # | Who | Pockets | Checkers |
 |---|-----|---------|----------|

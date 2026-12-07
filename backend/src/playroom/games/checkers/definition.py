@@ -28,8 +28,11 @@ def _careful(mistake_rate: float) -> SloppyPlayer:
     return SloppyPlayer(RULES, RulePlayer(big_jumps=True, crowns=True, safety=True), mistake_rate)
 
 
-# Weakest first. Measured with `playroom-ladder checkers` on 2026-12-07: each
-# level scores 0.60-0.81 against the one below it (1.00 = wins every game).
+# Weakest first. Score of each against the one before it (1.00 = wins every
+# game), measured 2026-12-07 with `playroom-ladder checkers`, seats swapped:
+#   bunny 0.71, turtle 0.78, kitty 0.79, puppy 0.79 (200 games each),
+#   fox 0.60, owl 0.78 (100 games), lion 0.75, dragon 0.81 (16 games each:
+#   lion and dragon are slow to measure, so these two are rough, +-0.1).
 LEVELS = [
     Level("chick", "any move", lambda: RandomPlayer(RULES)),
     Level("bunny", "careful rules, 70% random moves", lambda: _careful(0.7)),

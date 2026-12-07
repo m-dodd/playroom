@@ -6,9 +6,10 @@ import { createStickerBook } from '../../shared/stickers.svelte';
 // Weakest first; the keys match the backend's levels (games/checkers/definition.py).
 export const OPPONENTS = ladder([
   ['chick', 'Picks any move.'],
-  ['bunny', 'Always takes the biggest jump.'],
-  ['turtle', 'Jumps, and loves getting a king.'],
-  ['kitty', 'Jumps, kings, and keeps its pieces safe.'],
+  ['bunny', 'Just learning. Makes lots of mistakes.'],
+  ['turtle', 'Getting the hang of it. Still a bit wobbly.'],
+  ['kitty', 'Keeps its pieces safe, most of the time.'],
+  ['puppy', 'Always keeps its pieces safe, and loves a king.'],
   ['fox', 'Thinks 2 moves ahead.'],
   ['owl', 'Thinks 4 moves ahead.'],
   ['lion', 'Thinks 6 moves ahead.'],

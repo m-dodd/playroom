@@ -1,7 +1,7 @@
 # 2. The environment
 
 RL needs an environment: states, actions, transitions, rewards, and an end.
-Here it is [`game.py`](../../backend/src/pockets/game.py).
+Here it is [`rules.py`](../../backend/src/playroom/games/pockets/rules.py).
 
 ## The state
 
@@ -19,7 +19,7 @@ Rocks travel counter-clockwise: 0 -> 1 -> ... -> 5 -> 6 (store) -> 7 -> ... -> 1
 
 A pocket index on the mover's side that has rocks. At most 6 actions, often fewer.
 
-## The transition: `step(board, player, pocket)` — [game.py:111](../../backend/src/pockets/game.py#L111)
+## The transition: `step(board, player, pocket)` — [rules.py:111](../../backend/src/playroom/games/pockets/rules.py#L111)
 
 Input: a board, the player to move, the pocket picked.
 Output: `(next_board, next_player)`.
@@ -49,11 +49,11 @@ And one thing that matters for the sign bookkeeping in chapters 4 and 5:
 
 `step` is deliberately written as one fused function (not split into helpers)
 because the Perfect search calls it millions of times. The readable,
-traced version used by the web game is [`play()` game.py:74](../../backend/src/pockets/game.py#L74),
+traced version used by the web game is [`play()` rules.py:74](../../backend/src/playroom/games/pockets/rules.py#L74),
 which also returns the sowing path so the frontend can animate it. A test
-checks that the two always agree ([test_game.py](../../backend/tests/test_game.py)).
+checks that the two always agree ([test_pockets.py](../../backend/tests/test_pockets.py)).
 
-## The end of an episode: `board_is_over(board)` — [game.py:167](../../backend/src/pockets/game.py#L167)
+## The end of an episode: `board_is_over(board)` — [rules.py:167](../../backend/src/playroom/games/pockets/rules.py#L167)
 
 ```python
 return board[6] + board[13] == sum(board)
@@ -62,7 +62,7 @@ return board[6] + board[13] == sum(board)
 After `step` sweeps leftovers into the stores, a finished game has every rock in
 a store. One line, no loops, cheap.
 
-## The reward: `outcome_for(board, player)` — [train.py:41](../../backend/src/pockets/train.py#L41)
+## The reward: `outcome_for(board, player)` — [train.py:42](../../backend/src/playroom/games/pockets/train.py#L42)
 
 There is no reward during the game. At the end:
 
@@ -89,7 +89,7 @@ z is the negative of player 0's: the game is **zero-sum**.
 
 1. In a Python shell:
    ```python
-   from pockets.game import new_game, step
+   from playroom.games.pockets.rules import new_game, step
    s = new_game(4)
    step(s.board, 0, 2)    # 4 rocks from pocket 2 land in store 6 -> free turn
    step(s.board, 0, 3)    # 4 rocks from pocket 3 -> turn passes

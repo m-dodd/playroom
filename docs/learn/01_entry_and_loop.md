@@ -7,19 +7,19 @@ Python functions:
 
 ```toml
 [project.scripts]
-pockets = "pockets.server:main"         # play the game
-pockets-train = "pockets.train:main"    # train the opponents
-pockets-ladder = "pockets.ladder:main"  # check the levels
+playroom = "playroom.server:main"                     # play the games
+playroom-ladder = "playroom.ladder:main"              # check the levels of any game
+pockets-train = "playroom.games.pockets.train:main"   # train the Pockets opponents
 ```
 
-`uv run pockets-train --games 30000` imports `pockets.train` and calls `main()`.
+`uv run pockets-train --games 30000` imports `playroom.games.pockets.train` and calls `main()`.
 
-## `main()` — [train.py:267](../../backend/src/pockets/train.py#L267)
+## `main()` — [train.py:268](../../backend/src/playroom/games/pockets/train.py#L268)
 
 Parses `--games` (default 20,000) and `--seed` (default 7) and calls
 `train(games, seed)`. Nothing else.
 
-## `train(game_count, seed)` — [train.py:232](../../backend/src/pockets/train.py#L232)
+## `train(game_count, seed)` — [train.py:233](../../backend/src/playroom/games/pockets/train.py#L233)
 
 This is the whole algorithm. Read it as a table of contents for the rest of
 the course:
@@ -61,7 +61,7 @@ if game_index % 2000 == 0:
     net.save(WEIGHTS_DIR / "final.npz")        # becomes Fox, Owl and Lion
 ```
 
-Saved weights live in `backend/src/pockets/weights/` and are committed, so the
+Saved weights live in `backend/src/playroom/games/pockets/weights/` and are committed, so the
 game runs without training first.
 
 ### Constants at the top of train.py

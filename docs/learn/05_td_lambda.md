@@ -3,7 +3,7 @@
 Chapter 4 produced an episode: positions `s0 ... sT` and who moved at each.
 Now every position needs a **target**: the number V(s_t) should have output.
 That is the job of
-[`lambda_returns(net, boards, movers, result_p0)` — train.py:144](../../backend/src/pockets/train.py#L144).
+[`lambda_returns(net, boards, movers, result_p0)` — train.py:145](../../backend/src/playroom/games/pockets/train.py#L145).
 
 ## Three possible targets
 
@@ -129,7 +129,7 @@ best single experiment in this course.
 ## Exercises
 
 1. **Sweep lambda.** Train 6,000 games each at λ = 0, 0.5, 0.7, 0.9, 1.0 (same
-   seed). Evaluate each against `PerfectPlayer(time_budget_seconds=0.05)` with
+   seed). Evaluate each against `DeepSearchPlayer(RULES, 0.05)` with
    the paired-opening method from `ladder.py`. Plot score vs λ.
 2. Replace the recursion with plain Monte Carlo (`targets[t] = z` from each
    mover's side). Compare learning curves with λ = 0.7.

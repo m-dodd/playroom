@@ -2,7 +2,7 @@
 
 This chapter is about how an episode is generated: who picks the moves, and how.
 
-## `self_play_game(net, exploration, rocks)` — [train.py:63](../../backend/src/pockets/train.py#L63)
+## `self_play_game(net, exploration, rocks)` — [train.py:64](../../backend/src/playroom/games/pockets/train.py#L64)
 
 ```python
 start = new_game(rocks, random.randint(0, 1))      # random first player
@@ -34,7 +34,7 @@ and deterministic, the sequence of states is all the learner needs.
 
 ---
 
-## The policy: `_pick_training_move(net, board, player, exploration)` — [train.py:94](../../backend/src/pockets/train.py#L94)
+## The policy: `_pick_training_move(net, board, player, exploration)` — [train.py:95](../../backend/src/playroom/games/pockets/train.py#L95)
 
 ```python
 moves = [legal pockets]
@@ -75,7 +75,7 @@ Explore a lot while V is garbage, settle down once it is useful.
 
 ---
 
-## The zero-sum sign rule: `_child_values(net, children, player)` — [train.py:113](../../backend/src/pockets/train.py#L113)
+## The zero-sum sign rule: `_child_values(net, children, player)` — [train.py:114](../../backend/src/playroom/games/pockets/train.py#L114)
 
 This is the single most important idea for two-player RL with one value
 function. Read it slowly.
@@ -125,7 +125,7 @@ that leaving the opponent in a bad spot beats moving again.
 
 1. Set `exploration = 0` from the start and train 4,000 games. What happens to
    `vs_random`? (Expect training to stall: the net keeps replaying the same few games.)
-2. Change the policy to use a 2-ply search (call `NetPlayer._search` with depth 2)
+2. Change the policy to use a 2-ply search (score moves with `Search(RULES, net_evaluator(net)).move_values(state, 2)`)
    during training. Training gets slower per game; does it need fewer games?
 3. Break the sign rule on purpose (always use +V). Train 2,000 games and watch it
    learn nonsense. This is the most common bug in two-player RL code.

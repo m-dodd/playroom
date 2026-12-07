@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from playroom.core.game import GameDefinition, Level
-from playroom.core.players import DeepSearchPlayer, RandomPlayer, SearchPlayer
+from playroom.core.players import DeepSearchPlayer, RandomPlayer, SearchPlayer, SloppyPlayer
 from playroom.games.checkers.players import RulePlayer
 from playroom.games.checkers.rules import (
     RULES,
@@ -18,12 +18,24 @@ from playroom.games.checkers.rules import (
     winner,
 )
 
-# Weakest first. Measured with `playroom-ladder checkers` (see LADDER below).
+
+def _careful(mistake_rate: float) -> SloppyPlayer:
+    """The careful rule player (big jumps, crowns, safety), random `mistake_rate` of the time.
+
+    Keeping pieces safe is the skill that wins at this level, so the low rungs
+    are the same careful player making fewer and fewer random moves.
+    """
+    return SloppyPlayer(RULES, RulePlayer(big_jumps=True, crowns=True, safety=True), mistake_rate)
+
+
+# Weakest first. Measured with `playroom-ladder checkers` on 2026-12-07: each
+# level scores 0.60-0.81 against the one below it (1.00 = wins every game).
 LEVELS = [
     Level("chick", "any move", lambda: RandomPlayer(RULES)),
-    Level("bunny", "rules: biggest jump", lambda: RulePlayer(big_jumps=True)),
-    Level("turtle", "rules: biggest jump, crowns", lambda: RulePlayer(big_jumps=True, crowns=True)),
-    Level("kitty", "rules: biggest jump, crowns, safety", lambda: RulePlayer(True, True, True)),
+    Level("bunny", "careful rules, 70% random moves", lambda: _careful(0.7)),
+    Level("turtle", "careful rules, 45% random moves", lambda: _careful(0.45)),
+    Level("kitty", "careful rules, 20% random moves", lambda: _careful(0.2)),
+    Level("puppy", "careful rules: biggest jump, crowns, safety", lambda: _careful(0.0)),
     Level("fox", "search, 2 moves ahead", lambda: SearchPlayer(RULES, 2)),
     Level("owl", "search, 4 moves ahead", lambda: SearchPlayer(RULES, 4)),
     Level("lion", "search, 6 moves ahead", lambda: SearchPlayer(RULES, 6)),

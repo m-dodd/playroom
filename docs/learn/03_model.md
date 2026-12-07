@@ -4,11 +4,11 @@ The model is a function V(s) -> [-1, 1]: "how good is this position **for the
 player about to move**". -1 means a sure loss, +1 a sure win.
 
 It has two parts: a fixed feature map, and a small neural net. Both are in
-[`net.py`](../../backend/src/pockets/net.py), plain numpy, no framework.
+[`net.py`](../../backend/src/playroom/games/pockets/net.py), plain numpy, no framework.
 
 ---
 
-## Part 1: features — `features(boards, movers)` — [net.py:21](../../backend/src/pockets/net.py#L21)
+## Part 1: features — `features(boards, movers)` — [net.py:21](../../backend/src/playroom/games/pockets/net.py#L21)
 
 Input: `boards` shape (n, 14), `movers` shape (n,).
 Output: shape (n, 38), one feature row per position.
@@ -43,7 +43,7 @@ A 3-rock game and a 6-rock game then look similar to the net.
 
 ### Step 3: hand-made tactic features
 
-**`_lands_in_store(pockets)` — [net.py:64](../../backend/src/pockets/net.py#L64)**: 6 flags per side.
+**`_lands_in_store(pockets)` — [net.py:64](../../backend/src/playroom/games/pockets/net.py#L64)**: 6 flags per side.
 Pocket `i` is `6 - i` steps from the store, so it gives a free turn exactly when
 it holds `6 - i` rocks:
 
@@ -52,7 +52,7 @@ distance_to_store = np.arange(6, 0, -1)   # [6, 5, 4, 3, 2, 1]
 (pockets == distance_to_store)
 ```
 
-**`_capture_sizes(pockets, across)` — [net.py:74](../../backend/src/pockets/net.py#L74)**: 6 numbers per side.
+**`_capture_sizes(pockets, across)` — [net.py:74](../../backend/src/playroom/games/pockets/net.py#L74)**: 6 numbers per side.
 For each pocket: if you played it, would the last rock land in an empty pocket on
 your side facing rocks? If so, how many rocks would you take (opposite + 1)?
 Only sowings that stay on your side are counted; wrap-arounds are rare and left
@@ -82,7 +82,7 @@ tactics that dominate Kalah. This is classic feature engineering (Sutton & Barto
 
 ---
 
-## Part 2: the network — `class ValueNet` — [net.py:96](../../backend/src/pockets/net.py#L96)
+## Part 2: the network — `class ValueNet` — [net.py:96](../../backend/src/playroom/games/pockets/net.py#L96)
 
 ```
 x (38) --[w1 (38x64), b1]--> ReLU --> h (64) --[w2 (64), b2]--> tanh --> v (scalar)
@@ -90,7 +90,7 @@ x (38) --[w1 (38x64), b1]--> ReLU --> h (64) --[w2 (64), b2]--> tanh --> v (scal
 
 38 * 64 + 64 + 64 + 1 = **2,561 parameters**.
 
-### `__init__(seed)` — [net.py:104](../../backend/src/pockets/net.py#L104)
+### `__init__(seed)` — [net.py:104](../../backend/src/playroom/games/pockets/net.py#L104)
 
 ```python
 self.w1 = rng.normal(0, np.sqrt(2 / 38), (38, 64))   # He init: right scale for ReLU
@@ -103,7 +103,7 @@ self._adam_steps = 0
 
 Starting outputs near 0 means "no idea who is winning", the honest prior.
 
-### `value(inputs)` — [net.py:117](../../backend/src/pockets/net.py#L117): forward pass
+### `value(inputs)` — [net.py:117](../../backend/src/playroom/games/pockets/net.py#L117): forward pass
 
 ```python
 hidden = np.maximum(inputs @ self.w1 + self.b1, 0.0)
@@ -112,7 +112,7 @@ return np.tanh(hidden @ self.w2 + self.b2)
 
 Works on a batch: `inputs` (n, 38) -> output (n,).
 
-### `train_step(inputs, targets, learning_rate)` — [net.py:122](../../backend/src/pockets/net.py#L122)
+### `train_step(inputs, targets, learning_rate)` — [net.py:122](../../backend/src/playroom/games/pockets/net.py#L122)
 
 One gradient step on mean squared error. Forward pass again (keeping the
 intermediates), then backprop by hand:
@@ -142,7 +142,7 @@ The derivation, one link of the chain rule at a time:
 chapter 5 computes them from the same net. That is what Sutton & Barto call a
 **semi-gradient** method (§9.3).
 
-### `_adam(grads, learning_rate)` — [net.py:155](../../backend/src/pockets/net.py#L155)
+### `_adam(grads, learning_rate)` — [net.py:155](../../backend/src/playroom/games/pockets/net.py#L155)
 
 Standard Adam (Kingma & Ba 2015) for each parameter by name:
 
@@ -156,7 +156,7 @@ param -= lr * m_hat / (sqrt(v_hat) + 1e-8)
 
 Plain SGD (`param -= lr * g`) would also work; Adam just needs less tuning.
 
-### `save` / `load` — [net.py:174](../../backend/src/pockets/net.py#L174), [:180](../../backend/src/pockets/net.py#L180)
+### `save` / `load` — [net.py:174](../../backend/src/playroom/games/pockets/net.py#L174), [:180](../../backend/src/playroom/games/pockets/net.py#L180)
 
 `np.savez` of the four arrays. `load` builds a fresh net (random weights) then
 overwrites the four arrays. Adam state is not saved: loaded nets are for

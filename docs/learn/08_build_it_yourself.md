@@ -30,7 +30,7 @@ Write:
 - 1,000 random games: total rocks never change, every game ends.
 - A hand-built capture position captures the right count.
 
-Reference: [game.py](../../backend/src/pockets/game.py), [test_game.py](../../backend/tests/test_game.py).
+Reference: [rules.py](../../backend/src/playroom/games/pockets/rules.py), [test_pockets.py](../../backend/tests/test_pockets.py).
 
 ## Step 2: features
 

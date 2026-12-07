@@ -1,0 +1,112 @@
+# How the Playroom fits together
+
+The Playroom is a few board games behind one front door. Everything a game
+has in common is written once and shared. Each game adds only what makes it
+different: its rules, its board, and its own fun moments.
+
+```
+backend/src/playroom/          Python (FastAPI). Knows the rules and plays the computer.
+  core/                        shared by every game
+    game.py                    the Rules contract, Level, GameDefinition
+    search.py                  alpha-beta search that works for any game
+    players.py                 RandomPlayer, SloppyPlayer, SearchPlayer, DeepSearchPlayer
+    web.py                     makes /api/<game>/... routes from a GameDefinition
+  games/
+    __init__.py                GAMES: every game the server offers
+    pockets/                   rules, rule players, value net + training, definition
+    checkers/                  rules, rule players, definition
+  server.py                    one web server for all games; serves the built frontend
+  ladder.py                    playroom-ladder: do the levels really get harder?
+
+frontend/src/                  Svelte 5. Draws the games and runs the turns.
+  App.svelte                   the shelf: pick a game; started games wait in the background
+  games/registry.ts            the games on the shelf
+  shared/                      shared by every game
+    match.svelte.ts            Match: whose turn, the computer, undo, hint, stickers, results
+    GameScreen.svelte          everything around a board: buttons, name tags, banners...
+    Menu.svelte                the menu: players, opponent, options, helpers, stickers
+    Session.svelte             one game's menu + game, kept alive while you're elsewhere
+    Effects.svelte             big moments: steals and captures, free turns, crowns, stickers
+    ...                        settings, stickers, opponents ladder, sound, confetti
+  games/pockets/               Board, Pocket, themes, settings, opponents, Game, Home
+  games/checkers/              Board, themes, settings, opponents, Game, Home
+```
+
+## The one idea: a contract
+
+Search does not know what a board looks like. It only needs five questions
+answered, and every game answers them the same way
+([core/game.py](../backend/src/playroom/core/game.py)):
+
+| Question | Method |
+|---|---|
+| Whose turn is it? | `to_move(state)` |
+| What can they do? | `legal_moves(state)` |
+| What happens if they do it? | `apply(state, move)` |
+| Is it over, and who won? | `winner(state)` |
+| Who looks to be ahead? | `score(state, player)` |
+
+Anything that answers those five gets, for free: a computer opponent at any
+depth, a "think for 2 seconds" opponent, a Hint button, and the ladder that
+measures them. Pockets answers them for mancala; checkers for checkers. This
+is the same trick as a `Protocol` (or an interface, in other languages): code
+written against the contract works with every game that keeps it.
+
+## One move, start to finish
+
+1. The child taps a square. The game's `Game.svelte` works out which move
+   that means and calls `match.pick(move)`.
+2. `Match` sends the position and the move to `POST /api/<game>/move`.
+3. `core/web.py` checks the move is legal, applies it, and returns
+   `describe_move`: the new position plus what happened (a capture, a crown,
+   a free turn), so the screen can animate it.
+4. `Game.svelte` animates it (`animate` in its Match config), then `Match`
+   decides what is next: the game is over, the computer moves, or the child
+   moves again.
+5. For the computer, `Match` calls `POST /api/<game>/computer` with the
+   chosen level. The server builds that level's player once and asks it to
+   `choose(state)`.
+
+The server keeps no games. The browser sends the whole position every time,
+so the server can restart, or serve two children at once, and nothing breaks.
+
+## Why games keep running in the background
+
+`App.svelte` keeps every game you have opened mounted, and only hides the
+ones you are not looking at. A hidden game is told it is `paused`, and
+`Match` stops at its next quiet moment (`pausableSleep`). So "Back to my
+game" picks up exactly where you left off, mid-animation included.
+
+Because several games can be on the page at once, a game never looks up
+squares with a page-wide selector; `shared/geometry.ts` searches only inside
+the game's own box.
+
+## Opponents: a ladder, measured
+
+Each game has nine animals, Chick to Dragon, sharing one picker and one sticker
+per animal. The backend levels are built from the shared players:
+
+- `RandomPlayer`: any legal move.
+- Game rule players: one trick each (Pockets: free turns, steals, guarding).
+- `SloppyPlayer`: another player that makes random moves some of the time.
+- `SearchPlayer`: looks N moves ahead. Pockets gives it a trained neural net
+  as its judge of positions; checkers uses the hand-written `score`.
+- `DeepSearchPlayer`: searches deeper and deeper until its time runs out.
+
+`playroom-ladder <game>` plays each level against the one below and prints
+the score (1.00 = wins every game). The goal is about 0.6-0.8 at every step,
+so each new animal is beatable but takes some learning. The numbers are in
+each game's `definition.py`.
+
+## What lives where
+
+| If you want to... | Look in |
+|---|---|
+| change a rule | `backend/src/playroom/games/<game>/rules.py` (and its tests) |
+| make a level easier or harder | `games/<game>/definition.py` `LEVELS`, then run the ladder |
+| change what every game screen has | `frontend/src/shared/GameScreen.svelte` |
+| change how turns, undo or stickers work | `frontend/src/shared/match.svelte.ts` |
+| add a board colour or piece set | `frontend/src/games/<game>/themes.ts` |
+| add a sticker | `frontend/src/games/<game>/opponents.svelte.ts`, and `earn('key')` where it happens |
+| add a game | [ADDING_A_GAME.md](ADDING_A_GAME.md) |
+| learn how the Pockets AI was trained | [learn/](learn/README.md) |

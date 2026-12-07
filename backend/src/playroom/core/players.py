@@ -41,6 +41,26 @@ class RandomPlayer:
         return random.choice(list(self.rules.legal_moves(state)))
 
 
+class SloppyPlayer:
+    """Plays like another player, but sometimes picks any legal move instead.
+
+    The simplest way to make an opponent weaker in small, even steps: a
+    player that is 30% sloppy is somewhere between itself and a coin toss.
+    """
+
+    def __init__(self, rules: Rules, player: Player, mistake_rate: float) -> None:
+        """Play like `player`, except a `mistake_rate` share of moves are random."""
+        self.rules = rules
+        self.player = player
+        self.mistake_rate = mistake_rate
+
+    def choose(self, state: Any) -> Any:
+        """Usually the wrapped player's move; now and then a random one."""
+        if random.random() < self.mistake_rate:
+            return random.choice(list(self.rules.legal_moves(state)))
+        return self.player.choose(state)
+
+
 class SearchPlayer:
     """Looks `depth` moves ahead and plays the best-looking move.
 

@@ -160,6 +160,11 @@
     lit = null;
   }
 
+  function toggleArrows() {
+    settings.showArrows = !settings.showArrows;
+    saveSettings();
+  }
+
   function toggleSound() {
     settings.muted = !settings.muted;
     sound.setMuted(settings.muted);
@@ -184,6 +189,9 @@
     <button class="pill" onclick={startGame}>🔄 New game</button>
     <button class="pill" onclick={undo} disabled={busy || history.length === 0}>↩️ Undo</button>
     <button class="pill" onclick={askHint} disabled={!humanTurn || busy}>💡 Hint</button>
+    <button class="pill" class:dim={!settings.showArrows} onclick={toggleArrows} title="Show which way the rocks go">
+      ➰ Arrows {settings.showArrows ? 'on' : 'off'}
+    </button>
     <button class="pill" onclick={toggleSound}>{settings.muted ? '🔇' : '🔊'}</button>
   </header>
 
@@ -194,7 +202,7 @@
     {#if thinking}<span class="thinking">thinking<span class="dots">...</span></span>{/if}
   </div>
 
-  <Board board={shown} {theme} {rockSet} {playable} {lit} {hinted} onpick={pick} />
+  <Board board={shown} {theme} {rockSet} {playable} {lit} {hinted} showArrows={settings.showArrows} onpick={pick} />
 
   <div class="player bottom" class:active={state?.to_move === 0 && !state?.is_over}>
     <span class="face">{faces[0]}</span>
@@ -242,6 +250,9 @@
     gap: 14px;
     padding: 14px 8px 30px;
     box-sizing: border-box;
+  }
+  header .dim {
+    opacity: 0.6;
   }
   header {
     display: flex;

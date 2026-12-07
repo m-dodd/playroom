@@ -10,6 +10,7 @@ export interface Settings {
   names: [string, string];
   speed: 'slow' | 'normal' | 'fast';
   muted: boolean;
+  showArrows: boolean; // direction arrows on the board, for players still learning
 }
 
 const STORAGE_KEY = 'pockets-settings';
@@ -24,6 +25,7 @@ const DEFAULTS: Settings = {
   names: ['Player 1', 'Player 2'],
   speed: 'normal',
   muted: false,
+  showArrows: true,
 };
 
 function load(): Settings {

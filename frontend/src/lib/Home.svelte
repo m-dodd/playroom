@@ -113,6 +113,13 @@
       </span>
     </label>
     <label>
+      Arrows
+      <span class="segmented">
+        <button class:picked={settings.showArrows} onclick={() => choose('showArrows', true)}>On</button>
+        <button class:picked={!settings.showArrows} onclick={() => choose('showArrows', false)}>Off</button>
+      </span>
+    </label>
+    <label>
       Speed
       <span class="segmented">
         <button class:picked={settings.speed === 'slow'} onclick={() => choose('speed', 'slow')}>🐢</button>

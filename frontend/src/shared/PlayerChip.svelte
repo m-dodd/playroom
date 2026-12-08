@@ -2,7 +2,8 @@
   import { fly } from 'svelte/transition';
 
   // A player's name tag: face, name, score, their colour. The player whose
-  // turn it is glows; the computer can say things in a speech bubble.
+  // turn it is is big, bright and pulsing, with a hand pointing at them; the
+  // other one fades back. The computer can say things in a speech bubble.
   interface Props {
     seat: number; // 0 bottom, 1 top (effects use data-seat to find the chip)
     face: string;
@@ -17,6 +18,7 @@
 </script>
 
 <div class="player" class:active data-seat={seat} style="--player:{color}">
+  {#if active}<span class="pointer" aria-hidden="true">👉</span>{/if}
   <span class="face">{face}</span>
   <span class="name">{name}</span>
   <span class="score">{score}</span>
@@ -43,16 +45,28 @@
     color: #888;
     transition: all 0.25s;
   }
-  /* Fade the waiting player's face without fading their speech bubble. */
-  .player:not(.active) .face {
-    opacity: 0.6;
+  /* The waiting player fades back (but not their speech bubble). */
+  .player:not(.active) {
+    transform: scale(0.9);
+  }
+  .player:not(.active) :is(.face, .name, .score) {
+    opacity: 0.5;
+    filter: grayscale(0.6);
   }
   .player.active {
-    transform: scale(1.12);
+    transform: scale(1.15);
     background: var(--player);
     border-color: #fff;
     color: #fff;
-    box-shadow: 0 0 0 4px var(--player), 0 8px 22px rgba(0, 0, 0, 0.25);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .pointer {
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    translate: 0 -50%;
+    font-size: 34px;
+    animation: point 0.9s ease-in-out infinite;
   }
   .face {
     font-size: 30px;
@@ -96,6 +110,13 @@
     border: 8px solid transparent;
     border-right: 12px solid #fff;
     border-left: none;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 4px var(--player), 0 8px 22px rgba(0, 0, 0, 0.25); }
+    50% { box-shadow: 0 0 0 4px var(--player), 0 0 0 14px color-mix(in srgb, var(--player) 35%, transparent), 0 8px 22px rgba(0, 0, 0, 0.25); }
+  }
+  @keyframes point {
+    50% { transform: translateX(-10px); }
   }
   @keyframes blink {
     50% { opacity: 0.2; }

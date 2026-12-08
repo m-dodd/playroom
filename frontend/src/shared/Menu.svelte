@@ -2,7 +2,6 @@
   /** The settings every game's menu needs; each game adds its own fields. */
   export interface MenuSettings {
     players: 1 | 2;
-    names: [string, string];
     level: string;
     starter: 'me' | 'them' | 'random';
     speed: Speed;
@@ -14,6 +13,9 @@
   import HelperToggles, { type Helper } from './HelperToggles.svelte';
   import OpponentPicker from './OpponentPicker.svelte';
   import type { Opponent } from './opponents';
+  import { PLAYER_COLORS } from './players';
+  import { levelFor, ownerOf, players, rememberLevel, seatLook } from './profiles.svelte';
+  import SeatPicker from './SeatPicker.svelte';
   import type { HomeProps } from './Session.svelte';
   import type { Speed } from './settings.svelte';
   import SpeedPicker from './SpeedPicker.svelte';
@@ -26,6 +28,7 @@
   //   sticker book, [how to play].
   // The bracketed parts are snippets the game passes in.
   interface Props extends HomeProps {
+    game: string; // the game's key
     title: string;
     background: string;
     settings: MenuSettings;
@@ -38,14 +41,32 @@
     rules: Snippet; // <li>s for "How to play"
   }
   let {
-    title, background, settings, save, opponents, helpers, book, look, options, rules,
+    game, title, background, settings, save, opponents, helpers, book, look, options, rules,
     onplay, pausedGame, onresume, onshelf,
   }: Props = $props();
 
   let showRules = $state(false);
 
+  // Seat 0 is the player who plays the computer: their stickers, medals and
+  // last opponent show here. A player new to this game starts at the bottom.
+  let player = $derived(players.seats[0]);
+  let owner = $derived(ownerOf(0));
+  let first = $derived(seatLook(0, settings.players === 1 ? 'Me' : 'Player 1'));
+  let second = $derived(seatLook(1, 'Player 2'));
+
+  $effect(() => {
+    if (player === null) return;
+    const remembered = levelFor(player, game);
+    const level = remembered && opponents.some((o) => o.level === remembered) ? remembered : opponents[0].level;
+    if (settings.level !== level) {
+      settings.level = level;
+      save();
+    }
+  });
+
   function choose<K extends keyof MenuSettings>(key: K, value: MenuSettings[K]) {
     settings[key] = value;
+    if (key === 'level') rememberLevel(player, game, value as string);
     save();
   }
 
@@ -81,10 +102,12 @@
         <span class="emoji">🙂😎</span>2 Players
       </button>
     </div>
-    <div class="names">
-      <input bind:value={settings.names[0]} onchange={save} placeholder="Your name" maxlength="14" />
+    <div class="seats">
+      {#if settings.players === 2}<h3 style="--seat:{PLAYER_COLORS[0]}">Player 1</h3>{/if}
+      <SeatPicker seat={0} />
       {#if settings.players === 2}
-        <input bind:value={settings.names[1]} onchange={save} placeholder="Player 2" maxlength="14" />
+        <h3 style="--seat:{PLAYER_COLORS[1]}">Player 2</h3>
+        <SeatPicker seat={1} />
       {/if}
     </div>
   </section>
@@ -92,7 +115,7 @@
   {#if settings.players === 1}
     <section>
       <h2>Pick your opponent</h2>
-      <OpponentPicker {opponents} selected={settings.level} hasBeaten={(level) => book.has(`beat-${level}`)}
+      <OpponentPicker {opponents} selected={settings.level} hasBeaten={(level) => book.has(`beat-${level}`, owner)}
         onpick={(level) => choose('level', level)} />
     </section>
   {/if}
@@ -104,10 +127,10 @@
       Who goes first
       <span class="segmented">
         <button class:picked={settings.starter === 'me'} onclick={() => choose('starter', 'me')}>
-          {settings.players === 1 ? 'Me' : settings.names[0] || 'Player 1'}
+          {first.face} {first.name}
         </button>
         <button class:picked={settings.starter === 'them'} onclick={() => choose('starter', 'them')}>
-          {settings.players === 1 ? 'Computer' : settings.names[1] || 'Player 2'}
+          {settings.players === 1 ? '🤖 Computer' : `${second.face} ${second.name}`}
         </button>
         <button class:picked={settings.starter === 'random'} onclick={() => choose('starter', 'random')}>🎲</button>
       </span>
@@ -124,7 +147,7 @@
   <button class="big play" onclick={play}>{pausedGame ? 'New game ▶' : 'Play! ▶'}</button>
 
   <section>
-    <StickerBook {book} />
+    <StickerBook {book} {owner} who={player === null ? 'Guest' : `${first.face} ${first.name}`} />
   </section>
 
   <button class="link" onclick={() => (showRules = !showRules)}>{showRules ? 'Hide' : 'How to play'}</button>
@@ -203,20 +226,14 @@
   .emoji {
     font-size: 40px;
   }
-  .names {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    margin-top: 10px;
+  .seats {
+    margin-top: 12px;
   }
-  input {
-    font: inherit;
-    font-size: 20px;
-    padding: 6px 14px;
-    border-radius: 14px;
-    border: 3px solid #d9c8f0;
-    width: 180px;
+  .seats h3 {
+    margin: 8px 0 6px;
     text-align: center;
+    color: var(--seat);
+    font-size: 20px;
   }
   main :global(section.options) {
     display: flex;

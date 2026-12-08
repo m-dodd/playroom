@@ -1,12 +1,16 @@
 <script lang="ts">
   import { GAMES } from './games/registry';
+  import PlayersPage from './shared/PlayersPage.svelte';
+  import SeatPicker from './shared/SeatPicker.svelte';
   import Session from './shared/Session.svelte';
 
-  // The one entry point: the shelf of games. Each game you open keeps its own
-  // menu and game alive (paused) when you switch, so nothing is lost.
+  // The one entry point: who is playing, and the shelf of games. Each game you
+  // open keeps its own menu and game alive (paused) when you switch, so
+  // nothing is lost.
   let current: string | null = $state(null);
   let opened: string[] = $state([]); // games opened so far: their sessions stay mounted
   let waiting: Record<string, string | null> = $state({}); // a game in progress, per game
+  let showPlayers = $state(false);
 
   function open(key: string) {
     if (!opened.includes(key)) opened = [...opened, key];
@@ -27,6 +31,11 @@
 {#if current === null}
   <main class="shelf">
     <h1>Playroom</h1>
+    <section class="players">
+      <p class="pick">Who's playing?</p>
+      <SeatPicker seat={0} />
+      <button class="pill stats" onclick={() => (showPlayers = true)}>📊 Players and stats</button>
+    </section>
     <p class="pick">Pick a game!</p>
     <div class="games">
       {#each GAMES as game (game.key)}
@@ -39,6 +48,10 @@
       {/each}
     </div>
   </main>
+{/if}
+
+{#if showPlayers}
+  <PlayersPage games={GAMES} onclose={() => (showPlayers = false)} />
 {/if}
 
 <style>
@@ -63,7 +76,24 @@
     font-size: 26px;
     font-weight: 900;
     color: #3d2a5c;
-    margin: 6px 0 24px;
+    margin: 6px 0 14px;
+  }
+  .players {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 26px;
+    padding: 4px 18px 16px;
+    margin: 8px 0 14px;
+    max-width: min(96vw, 960px);
+    box-sizing: border-box;
+  }
+  .players .pick {
+    margin: 6px 0 10px;
+  }
+  .stats {
+    margin-top: 12px;
   }
   .games {
     display: flex;

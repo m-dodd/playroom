@@ -49,7 +49,11 @@
     active={match.activePlayer === 1} thinking={match.thinking} reaction={match.reaction}
   />
 
-  <div class="board-wrap" class:shaking={match.shaking}>
+  <!-- The board glows in the colour of whoever's turn it is. -->
+  <div
+    class="board-wrap" class:shaking={match.shaking}
+    style="--turn:{match.activePlayer === null ? 'transparent' : PLAYER_COLORS[match.activePlayer]}"
+  >
     {@render children()}
   </div>
 
@@ -99,6 +103,7 @@
         { name: match.names[1], score: scores[1], color: PLAYER_COLORS[1] },
       ]}
       stickers={match.gameStickers}
+      showWho={!match.vsComputer}
       nextUp={match.vsComputer && state.winner === 0 ? match.nextUp : null}
       onnext={() => match.playNextOpponent()}
       onagain={() => match.start()}
@@ -126,6 +131,10 @@
   header .open {
     background: #fff;
     box-shadow: 0 0 0 3px #2fbf71;
+  }
+  .board-wrap {
+    filter: drop-shadow(0 0 14px var(--turn)) drop-shadow(0 0 4px var(--turn));
+    transition: filter 0.4s;
   }
   .board-wrap.shaking {
     animation: shake 0.6s ease-in-out;

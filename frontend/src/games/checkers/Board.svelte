@@ -18,19 +18,25 @@
     danger: Set<number>; // pieces that could be jumped (a helper)
     fading: Set<number>; // jumped pieces about to be taken
     lit: number | null; // the piece that is moving
+    lastMove: number[]; // the last move's path, start first (a helper; empty when off)
     showArrows: boolean;
     onsquare: (square: number) => void;
   }
   let {
-    board, theme, pieces, movable, selected, targets, trail, hinted, jumpers, danger, fading, lit, showArrows, onsquare,
+    board, theme, pieces, movable, selected, targets, trail, hinted, jumpers, danger, fading, lit, lastMove, showArrows,
+    onsquare,
   }: Props = $props();
 
   const SQUARES = Array.from({ length: 64 }, (_, i) => i);
   const isDark = (square: number) => (Math.floor(square / 8) + (square % 8)) % 2 === 1;
   const owner = (piece: number) => (piece > 0 ? 0 : 1);
+
+  // The last move shows in the colour of the piece that made it.
+  let lastLanding = $derived(lastMove.length ? board[lastMove[lastMove.length - 1]] : 0);
+  let lastColor = $derived(lastLanding === 0 ? 'transparent' : PLAYER_COLORS[owner(lastLanding)]);
 </script>
 
-<div class="wrap" style="--light:{theme.light};--dark:{theme.dark};--rim:{theme.rim}">
+<div class="wrap" style="--light:{theme.light};--dark:{theme.dark};--rim:{theme.rim};--last:{lastColor}">
   {#if showArrows}
     <div class="rail" aria-hidden="true">
       <span style="color:{PLAYER_COLORS[1]}">⬇</span><span style="color:{PLAYER_COLORS[1]}">⬇</span>
@@ -48,6 +54,8 @@
         class:target={targets.has(square)}
         class:trail={trail.includes(square)}
         class:hinted={hinted.includes(square)}
+        class:last={lastLanding !== 0 && lastMove.includes(square)}
+        class:last-from={lastLanding !== 0 && lastMove[0] === square}
         data-slot={square}
         disabled={!isDark(square)}
         onclick={() => onsquare(square)}
@@ -123,6 +131,14 @@
   .square.target {
     cursor: pointer;
     box-shadow: inset 0 0 0 4px #2fbf71;
+  }
+  /* The last move: its squares tinted, a dashed ring where it started. */
+  .square.last {
+    background: color-mix(in srgb, var(--dark) 55%, var(--last));
+  }
+  .square.last-from {
+    outline: 4px dashed var(--last);
+    outline-offset: -8px;
   }
   .square.trail {
     box-shadow: inset 0 0 0 4px #2fbf71;

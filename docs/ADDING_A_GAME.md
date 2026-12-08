@@ -160,12 +160,13 @@ them one at a time:
 | `themes.ts` | Board colours, disc styles |
 | `Board.svelte` | Draws the board. Put `data-slot={cell}` on each cell, so effects can find it |
 | `Game.svelte` | Turns taps into moves and animates them (below) |
-| `Home.svelte` | The menu: the shared `Menu` plus this game's pickers and rules |
+| `Home.svelte` | The menu: the shared `Menu` (with `game="four"`) plus this game's pickers and rules |
 
 `Game.svelte` is mostly a `Match` and a `GameScreen`:
 
 ```svelte
 const match = new Match<GameState, Move, MoveResult>({
+  game: 'four',                           // for each player's stats
   api, settings, save: saveSettings, opponents: OPPONENTS, book: STICKERS,
   newGameOptions: () => ({}),
   animate,                                // drop the disc, celebrate a win
@@ -192,14 +193,16 @@ function oncolumn(column: number) {
 `animate(result, move, mover, isCurrent)` runs after every move, yours or the
 computer's. Use `match.sleep(ms)` for pauses (it waits while the game is
 paused), `match.showEffect(...)`, `match.showToast(...)`, `match.react(...)`
-and `match.earn('sticker-key')` for the fun parts. Return when it is done;
-`Match` takes it from there.
+and `match.earn('sticker-key', mover)` for the fun parts (the sticker goes to
+that player; the computer never earns one). `match.lastMove` is the move just
+played, for a "last move" helper. Return when it is done; `Match` takes it from
+there, including counting the result for each player.
 
 Last, put it on the shelf in `frontend/src/games/registry.ts`:
 
 ```ts
 { key: 'four', title: 'Four in a Row', icon: '🔴', blurb: 'Drop your discs. Get four in a line!',
-  color: '#7bb8ff', Home: FourHome, Game: FourGame },
+  color: '#7bb8ff', Home: FourHome, Game: FourGame, opponents: FOUR_OPPONENTS, stickers: FOUR_STICKERS },
 ```
 
 Build and check:

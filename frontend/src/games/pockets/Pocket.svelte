@@ -18,6 +18,7 @@
     dropNumber?: number | null; // landing preview: which rock lands here (1, 2, 3...)
     dropLast?: boolean; // landing preview: the last rock lands here
     sparkles?: boolean; // stores: sparkle when rocks arrive
+    lastColor?: string | null; // the pocket just played: a dashed ring in the mover's colour
     onpick?: (index: number) => void;
     onhover?: (index: number | null) => void;
   }
@@ -25,7 +26,7 @@
   let {
     index, count, theme, rockSet, isStore = false, playable = false,
     lit = false, hinted = false, badgeBelow = true, glow, ownerColor,
-    markers = [], dropNumber = null, dropLast = false, sparkles = false, onpick, onhover,
+    markers = [], dropNumber = null, dropLast = false, sparkles = false, lastColor = null, onpick, onhover,
   }: Props = $props();
 
   const GOLDEN_ANGLE = 2.39996;
@@ -86,7 +87,8 @@
   class:lit
   class:hinted
   class:previewed={dropNumber !== null}
-  style="--pocket:{theme.pocket};--store:{theme.store};--glow:{glow ?? theme.glow};--ink:{theme.ink};--owner:{ownerColor ?? 'transparent'}"
+  class:last={!!lastColor}
+  style="--pocket:{theme.pocket};--store:{theme.store};--glow:{glow ?? theme.glow};--ink:{theme.ink};--owner:{ownerColor ?? 'transparent'};--last:{lastColor ?? 'transparent'}"
   disabled={!playable}
   onclick={() => onpick?.(index)}
   onmouseenter={() => playable && onhover?.(index)}
@@ -177,6 +179,14 @@
   .lit .hole,
   .store .lit .hole {
     box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.45), 0 0 0 4px #fff, 0 0 26px #fff;
+  }
+  .last .hole::after {
+    content: '';
+    position: absolute;
+    inset: -9px;
+    border-radius: 50%;
+    border: 4px dashed var(--last);
+    pointer-events: none;
   }
   .hinted .hole {
     animation: wiggle 0.6s ease-in-out infinite;

@@ -5,7 +5,6 @@ import { persistedSettings, type Speed } from '../../shared/settings.svelte';
 
 export interface CheckersSettings {
   players: 1 | 2;
-  names: [string, string];
   level: string;
   starter: 'me' | 'them' | 'random';
   speed: Speed;
@@ -17,12 +16,13 @@ export interface CheckersSettings {
   showArrows: boolean; // which way men move
   showJumps: boolean; // mark the jumps you can make
   showDanger: boolean; // warn about pieces that could be jumped
+  showLastMove: boolean; // mark the move just played
+  turnBanner: boolean; // big "whose turn" sign when the turn changes
   funEffects: boolean; // capture characters, crowns, reactions
 }
 
 export const { settings, save: saveSettings } = persistedSettings<CheckersSettings>('checkers-settings', {
   players: 1,
-  names: ['Player 1', 'Player 2'],
   level: 'chick',
   starter: 'me',
   speed: 'slow',
@@ -33,6 +33,8 @@ export const { settings, save: saveSettings } = persistedSettings<CheckersSettin
   showArrows: true,
   showJumps: true,
   showDanger: true,
+  showLastMove: true,
+  turnBanner: true,
   funEffects: true,
 });
 
@@ -40,5 +42,7 @@ export const HELPERS: Helper[] = [
   { key: 'showArrows', icon: '⬆️', label: 'Arrows', tip: 'Show which way your pieces move' },
   { key: 'showJumps', icon: '💥', label: 'My jumps', tip: 'Mark the jumps you can make' },
   { key: 'showDanger', icon: '⚠️', label: 'Danger', tip: 'Warn about pieces that could be jumped' },
+  { key: 'showLastMove', icon: '👣', label: 'Last move', tip: 'Mark the move just played' },
+  { key: 'turnBanner', icon: '📣', label: 'Turn banner', tip: 'A big sign when the turn changes' },
   { key: 'funEffects', icon: '🦖', label: 'Fun effects', tip: 'Chomping characters, crowns, reactions' },
 ];

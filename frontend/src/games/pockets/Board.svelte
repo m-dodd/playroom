@@ -15,13 +15,14 @@
     markers?: Record<number, string[]>; // helper badges per slot
     previewPath?: number[]; // slots the hovered pocket's rocks would drop into
     sparkles?: boolean;
+    lastPicked?: number | null; // the pocket just played (a helper)
     onpick: (index: number) => void;
     onhover?: (index: number | null) => void;
   }
 
   let {
     board, theme, rockSet, playable, lit, hinted, showArrows, activePlayer,
-    markers = {}, previewPath = [], sparkles = false, onpick, onhover,
+    markers = {}, previewPath = [], sparkles = false, lastPicked = null, onpick, onhover,
   }: Props = $props();
 
   // Top row runs right-to-left so sowing goes counter-clockwise around the board.
@@ -52,6 +53,7 @@
     playable={playable.includes(i)} lit={lit === i} hinted={hinted === i}
     glow={PLAYER_COLORS[player]} markers={markers[i] ?? []}
     dropNumber={dropNumbers[i] ?? null} dropLast={lastDrop === i}
+    lastColor={lastPicked === i ? PLAYER_COLORS[player] : null}
     {onpick} {onhover}
   />
 {/snippet}

@@ -18,6 +18,7 @@
 
 <Menu
   {...props}
+  game="checkers"
   title="Checkers"
   background={boardByKey(settings.board).page}
   {settings}

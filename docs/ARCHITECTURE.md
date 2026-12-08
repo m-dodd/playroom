@@ -19,12 +19,15 @@ backend/src/playroom/          Python (FastAPI). Knows the rules and plays the c
   ladder.py                    playroom-ladder: do the levels really get harder?
 
 frontend/src/                  Svelte 5. Draws the games and runs the turns.
-  App.svelte                   the shelf: pick a game; started games wait in the background
+  App.svelte                   the shelf: who's playing, pick a game; started games wait in the background
   games/registry.ts            the games on the shelf
   shared/                      shared by every game
     match.svelte.ts            Match: whose turn, the computer, undo, hint, stickers, results
     GameScreen.svelte          everything around a board: buttons, name tags, banners...
     Menu.svelte                the menu: players, opponent, options, helpers, stickers
+    profiles.svelte.ts         the players (name, avatar) and who sits in each seat
+    stats.svelte.ts            each player's results, per game
+    PlayersPage.svelte         the players and stats page; ProfileEditor, SeatPicker
     Session.svelte             one game's menu + game, kept alive while you're elsewhere
     Effects.svelte             big moments: steals and captures, free turns, crowns, stickers
     ...                        settings, stickers, opponents ladder, sound, confetti
@@ -106,7 +109,8 @@ each game's `definition.py`.
 | make a level easier or harder | `games/<game>/definition.py` `LEVELS`, then run the ladder |
 | change what every game screen has | `frontend/src/shared/GameScreen.svelte` |
 | change how turns, undo or stickers work | `frontend/src/shared/match.svelte.ts` |
+| change what is counted for each player | `frontend/src/shared/stats.svelte.ts` (recorded by `Match.finish`) |
 | add a board colour or piece set | `frontend/src/games/<game>/themes.ts` |
-| add a sticker | `frontend/src/games/<game>/opponents.svelte.ts`, and `earn('key')` where it happens |
+| add a sticker | `frontend/src/games/<game>/opponents.svelte.ts`, and `earn('key', mover)` where it happens |
 | add a game | [ADDING_A_GAME.md](ADDING_A_GAME.md) |
 | learn how the Pockets AI was trained | [learn/](learn/README.md) |

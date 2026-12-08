@@ -3,17 +3,19 @@
 
   interface Props {
     book: StickerBook;
+    owner: string; // whose copy of the book
+    who?: string; // their avatar and name, for the title
   }
-  let { book }: Props = $props();
+  let { book, owner, who }: Props = $props();
 
-  let count = $derived(book.stickers.filter((s) => book.has(s.key)).length);
+  let count = $derived(book.count(owner));
 </script>
 
 <div class="book">
-  <h2>{book.title} <span class="count">{count} / {book.stickers.length}</span></h2>
+  <h2>{#if who}{who}: {/if}{book.title} <span class="count">{count} / {book.stickers.length}</span></h2>
   <div class="grid">
     {#each book.stickers as sticker (sticker.key)}
-      {@const has = book.has(sticker.key)}
+      {@const has = book.has(sticker.key, owner)}
       <div class="sticker" class:has title={sticker.how}>
         <span class="face">{has ? sticker.face : '❔'}</span>
         <span class="name">{has ? sticker.name : sticker.how}</span>

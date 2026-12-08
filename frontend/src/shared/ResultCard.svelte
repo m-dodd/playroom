@@ -1,7 +1,7 @@
 <script lang="ts">
   import Confetti from './Confetti.svelte';
   import type { Opponent } from './opponents';
-  import type { Sticker } from './stickers.svelte';
+  import type { EarnedSticker } from './match.svelte';
 
   // The end-of-game card: who won, the final score, stickers earned this game,
   // and (after beating a computer opponent) a button to try the next one.
@@ -11,13 +11,14 @@
     titleColor: string;
     cheer: string;
     scores: { name: string; score: number | string; color: string }[];
-    stickers: Sticker[];
+    stickers: EarnedSticker[];
+    showWho: boolean; // 2 players: mark whose each new sticker is
     nextUp: Opponent | null;
     onnext: () => void;
     onagain: () => void;
     onmenu: () => void;
   }
-  let { celebrate, title, titleColor, cheer, scores, stickers, nextUp, onnext, onagain, onmenu }: Props = $props();
+  let { celebrate, title, titleColor, cheer, scores, stickers, showWho, nextUp, onnext, onagain, onmenu }: Props = $props();
 </script>
 
 {#if celebrate}<Confetti />{/if}
@@ -35,8 +36,11 @@
       <div class="new-stickers">
         <div class="new-title">New stickers!</div>
         <div class="sticker-row">
-          {#each stickers as sticker (sticker.key)}
-            <div class="sticker"><span>{sticker.face}</span>{sticker.name}</div>
+          {#each stickers as sticker, i (i)}
+            <div class="sticker">
+              {#if showWho}<span class="who">{sticker.by}</span>{/if}
+              <span>{sticker.face}</span>{sticker.name}
+            </div>
           {/each}
         </div>
       </div>
@@ -115,8 +119,17 @@
     color: #3d2a5c;
     animation: pop 0.5s ease-out;
   }
+  .sticker {
+    position: relative;
+  }
   .sticker span {
     font-size: 40px;
+  }
+  .sticker .who {
+    position: absolute;
+    top: -12px;
+    left: -10px;
+    font-size: 26px;
   }
   .next {
     display: block;

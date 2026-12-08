@@ -10,8 +10,10 @@ import { EFFECT_MS } from './Effects.svelte';
 import { type Opponent, nextOpponent, opponentByLevel } from './opponents';
 import { pausableSleep } from './pacing';
 import { PLAYER_COLORS, REACTIONS, randomLine, type ReactionKind } from './players';
+import { ownerOf, players, rememberLevel, seatLook } from './profiles.svelte';
 import type { Speed } from './settings.svelte';
 import * as sound from './sound';
+import { recordGame } from './stats.svelte';
 import type { Sticker, StickerBook } from './stickers.svelte';
 
 export type Player = 0 | 1;
@@ -33,18 +35,24 @@ interface GameApi<State, Move, Moved> {
 
 export interface MatchSettings {
   players: 1 | 2;
-  names: [string, string];
   level: string;
   starter: 'me' | 'them' | 'random';
   speed: Speed;
   muted: boolean;
   funEffects: boolean;
+  turnBanner: boolean; // the big "whose turn" sign when the turn changes hands
+}
+
+/** A sticker earned this game, and the face of who earned it. */
+export interface EarnedSticker extends Sticker {
+  by: string;
 }
 
 /** An effect before it gets an id. */
 type EffectInput = Effect extends infer E ? (E extends { id: number } ? Omit<E, 'id'> : never) : never;
 
 export interface MatchConfig<State extends BaseState, Move, Moved extends { state: State }> {
+  game: string; // the game's key, for stats and each player's last opponent
   api: GameApi<State, Move, Moved>;
   settings: MatchSettings;
   save: () => void;
@@ -60,8 +68,8 @@ export interface MatchConfig<State extends BaseState, Move, Moved extends { stat
   onPosition?: (state: State) => void;
   /** It is a human's turn: a good moment to fetch helpers. */
   onHumanTurn?: (state: State) => void;
-  /** Game-specific end-of-game stickers (the "beat X" sticker is handled here). */
-  endStickers?: (state: State, humanWon: boolean) => string[];
+  /** Game-specific stickers for a human winner (the "beat X" sticker is handled here). */
+  endStickers?: (state: State, winner: Player) => string[];
   /** The browser's hold signal: menu open (from the session). */
   isPaused: () => boolean;
   onStatus: (inProgress: string | null) => void;
@@ -75,19 +83,24 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
   thinking = $state(false); // the computer is choosing
   history: State[] = $state([]); // positions before each human move, for undo
   hinted: Move | null = $state(null);
+  lastMove: Move | null = $state(null); // the move just played, by either side (cleared by undo)
   banner: { id: number; text: string; color: string } | null = $state(null);
   toast: { id: number; text: string } | null = $state(null);
   reaction: { id: number; text: string } | null = $state(null);
   effect: Effect | null = $state(null);
   shaking = $state(false);
   settingsOpen = $state(false);
-  gameStickers: Sticker[] = $state([]);
+  gameStickers: EarnedSticker[] = $state([]);
 
   // ---- fixed for the whole game (changing them starts a new game)
   readonly vsComputer: boolean;
   readonly opponent: Opponent;
   readonly names: [string, string];
   readonly faces: [string, string];
+  /** Each seat's player id (null: a guest, or the computer), for stats. */
+  readonly owners: [string | null, string | null];
+  /** Each seat's sticker book owner. */
+  readonly stickerOwners: [string, string];
   readonly nextUp: Opponent | null;
 
   /** Every pause in an animation goes through this: it holds while the menu or settings are open. */
@@ -101,10 +114,12 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
     const { settings, opponents } = config;
     this.vsComputer = settings.players === 1;
     this.opponent = opponentByLevel(opponents, settings.level);
-    this.names = this.vsComputer
-      ? [settings.names[0] || 'You', this.opponent.name]
-      : [settings.names[0] || 'Player 1', settings.names[1] || 'Player 2'];
-    this.faces = this.vsComputer ? ['🙂', this.opponent.face] : ['🙂', '😎'];
+    const bottom = seatLook(0, this.vsComputer ? 'You' : 'Player 1');
+    const top = this.vsComputer ? { name: this.opponent.name, face: this.opponent.face } : seatLook(1, 'Player 2');
+    this.names = [bottom.name, top.name];
+    this.faces = [bottom.face, top.face];
+    this.owners = [players.seats[0], this.vsComputer ? null : players.seats[1]];
+    this.stickerOwners = [ownerOf(0), ownerOf(1)];
     this.nextUp = this.vsComputer ? nextOpponent(opponents, settings.level) : null;
     this.sleep = pausableSleep(() => config.isPaused() || this.settingsOpen);
   }
@@ -129,7 +144,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
   async start() {
     this.gameId += 1;
     this.busy = this.thinking = false;
-    this.hinted = this.effect = null;
+    this.hinted = this.effect = this.lastMove = null;
     this.history = [];
     this.gameStickers = [];
     this.lastAnnounced = -1;
@@ -163,6 +178,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
     await this.config.animate(moved, move, mover, isCurrent);
     if (!isCurrent()) return;
     this.state = moved.state;
+    this.lastMove = move;
     this.config.onPosition?.(moved.state);
     this.busy = false;
     await this.afterMove(id);
@@ -199,7 +215,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
     const state = this.history[this.history.length - 1];
     this.history = this.history.slice(0, -1);
     this.state = state;
-    this.hinted = null;
+    this.hinted = this.lastMove = null;
     this.lastAnnounced = state.to_move;
     this.config.onPosition?.(state);
     this.config.onHumanTurn?.(state);
@@ -209,6 +225,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
   playNextOpponent() {
     if (!this.nextUp) return;
     this.config.settings.level = this.nextUp.level;
+    rememberLevel(this.owners[0], this.config.game, this.nextUp.level);
     this.config.save();
     this.config.onNewGame();
   }
@@ -225,11 +242,18 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
   private async finish(state: State) {
     this.busy = true; // hold the result card until the stickers are counted
     this.config.onStatus(null);
-    const winner = state.winner;
-    const humanWon = winner !== null && winner !== -1 && this.isHuman(winner);
-    if (humanWon && this.vsComputer) this.earn(`beat-${this.config.settings.level}`, false);
-    if (!this.vsComputer) this.earn('two-player', false);
-    for (const key of this.config.endStickers?.(state, humanWon) ?? []) this.earn(key, false);
+    const winner = state.winner ?? -1;
+    const humanWon = winner !== -1 && this.isHuman(winner);
+    recordGame({
+      game: this.config.game,
+      owners: this.owners,
+      vsComputer: this.vsComputer,
+      level: this.config.settings.level,
+      winner,
+    });
+    if (humanWon && this.vsComputer) this.earn(`beat-${this.config.settings.level}`, 0, false);
+    if (!this.vsComputer) for (const seat of [0, 1] as const) this.earn('two-player', seat, false);
+    if (humanWon) for (const key of this.config.endStickers?.(state, winner) ?? []) this.earn(key, winner, false);
     if (humanWon) sound.win();
     else if (winner !== -1) sound.lose();
     this.busy = false;
@@ -266,11 +290,15 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
     if (this.effect?.id === id) this.effect = null;
   }
 
-  /** Award a sticker; celebrate it now (mid-game) or quietly (end of game, shown on the card). */
-  async earn(key: string, celebrate = true) {
-    const sticker = this.config.book.award(key);
+  /**
+   * Award a sticker to the player in a seat (never the computer); celebrate it
+   * now (mid-game) or quietly (end of game, shown on the card).
+   */
+  async earn(key: string, seat: Player, celebrate = true) {
+    if (!this.isHuman(seat)) return;
+    const sticker = this.config.book.award(key, this.stickerOwners[seat]);
     if (!sticker) return;
-    this.gameStickers = [...this.gameStickers, sticker];
+    this.gameStickers = [...this.gameStickers, { ...sticker, by: this.faces[seat] }];
     if (celebrate && this.config.settings.funEffects) {
       sound.sticker();
       await this.showEffect({ kind: 'sticker', sticker });
@@ -305,6 +333,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
     if (!this.state || this.state.to_move === this.lastAnnounced) return;
     const player = this.state.to_move;
     this.lastAnnounced = player;
+    if (!this.config.settings.turnBanner) return;
     const fallback = this.vsComputer
       ? player === 0 ? 'Your turn!' : `${this.opponent.face} ${this.opponent.name}'s turn`
       : `${this.names[player]}'s turn!`;

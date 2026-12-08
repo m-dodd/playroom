@@ -12,7 +12,6 @@ export interface PocketsSettings {
   rocks: string;
   rocksPerPocket: number;
   starter: 'me' | 'them' | 'random';
-  names: [string, string];
   speed: Speed;
   muted: boolean;
   // Helpers for players still learning
@@ -20,6 +19,8 @@ export interface PocketsSettings {
   showStars: boolean; // star free-turn moves, mark steals
   showDanger: boolean; // warn about pockets that could be stolen
   showPreview: boolean; // point at a pocket to see where its rocks land
+  showLastMove: boolean; // mark the pocket just played
+  turnBanner: boolean; // big "whose turn" sign when the turn changes
   // Fun
   funEffects: boolean; // steal characters, rockets, sparkles, reactions
 }
@@ -36,13 +37,14 @@ export const { settings, save: saveSettings } = persistedSettings<PocketsSetting
     rocks: 'marbles',
     rocksPerPocket: 4,
     starter: 'me',
-    names: ['Player 1', 'Player 2'],
     speed: 'slow',
     muted: false,
     showArrows: true,
     showStars: true,
     showDanger: true,
     showPreview: true,
+    showLastMove: true,
+    turnBanner: true,
     funEffects: true,
   },
   (saved, merged) => {
@@ -58,5 +60,7 @@ export const HELPERS: Helper[] = [
   { key: 'showStars', icon: '⭐', label: 'Good moves', tip: 'Star free turns, show steals' },
   { key: 'showDanger', icon: '⚠️', label: 'Danger', tip: 'Warn about rocks that could be stolen' },
   { key: 'showPreview', icon: '👆', label: 'Where it lands', tip: 'Point at a pocket to see where its rocks go' },
+  { key: 'showLastMove', icon: '👣', label: 'Last move', tip: 'Mark the pocket just played' },
+  { key: 'turnBanner', icon: '📣', label: 'Turn banner', tip: 'A big sign when the turn changes' },
   { key: 'funEffects', icon: '🦖', label: 'Fun effects', tip: 'Chomping characters, rockets, sparkles' },
 ];

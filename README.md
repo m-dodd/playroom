@@ -29,8 +29,23 @@ Dragon would play), ⚙️ Settings, sound on/off.
 - **⚙️ Settings** changes helpers, speed, sound and the look right away, mid-game.
   The game waits while it is open. Opponent and players are set from the menu.
 
-Whose turn it is shows in the player's colour (blue bottom, pink top), and a
-banner pops up when the turn changes.
+Whose turn it is is easy to see: that player's name tag is big, bright and
+pulsing with a hand pointing at it, the board glows in their colour (blue
+bottom, pink top), and the other player fades back. A banner also pops up when
+the turn changes; the **turn banner** switch turns it off. The **last move**
+helper marks the move just played, by either side, in the mover's colour.
+
+## Players
+
+Each child has their own player: a name and an avatar. Pick who's playing on
+the shelf (or in a game's menu; in a 2-player game, pick both). Each player has
+their own sticker books, their own medals on the opponent ladder, and their own
+last-picked opponent per game. **📊 Players and stats** shows, for each player
+and game: games, wins, losses, ties, best win streak, stickers, their record
+against each computer animal, and against each other player. Players are added,
+renamed, given a new avatar or removed there too. A **guest** can play any time;
+nothing is counted for guests. Everything is kept in the browser on this
+computer (no accounts online).
 
 ## The opponents
 
@@ -72,8 +87,10 @@ deeper each move until its time runs out. Every game shares the same search.
 Helpers (each can be turned off): **arrows** show which way the rocks travel;
 **good moves** stars free turns and marks steals with 💥; **danger** puts ⚠️ on
 pockets that could be stolen; **where it lands** numbers each rock's drop;
-**fun effects** send a character (dinosaur, pirate, shark, alien...) onto the
-robbed pocket to chomp it and carry the rocks off. 17 stickers to earn.
+**last move** rings the pocket just played; **turn banner** shows the big
+"Your turn!" sign; **fun effects** send a character (dinosaur, pirate, shark,
+alien...) onto the robbed pocket to chomp it and carry the rocks off. 17
+stickers to earn.
 
 ## Checkers 👑
 
@@ -94,8 +111,10 @@ landing square in turn.
 
 Helpers (each can be turned off): **arrows** show which way your men move;
 **my jumps** marks pieces that can jump with 💥; **danger** puts ⚠️ on your
-pieces that could be jumped; **fun effects** send a character to grab captured
-pieces and drop a crown on new kings. 17 stickers to earn.
+pieces that could be jumped; **last move** tints the squares of the move just
+played, with a dashed box where it started; **turn banner** shows the big "Your
+turn!" sign; **fun effects** send a character to grab captured pieces and drop
+a crown on new kings. 17 stickers to earn.
 
 ## Learn how it works
 

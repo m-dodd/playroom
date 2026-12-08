@@ -36,6 +36,7 @@
   let worstLead = [0, 0]; // how far behind each player has been (negative)
 
   const match = new Match<GameState, number, MoveResult>({
+    game: 'pockets',
     api,
     settings,
     save: saveSettings,
@@ -65,6 +66,8 @@
   // Board and rocks can change mid-game from the settings sheet.
   let theme = $derived(boardByKey(settings.board));
   let rockSet = $derived(rocksByKey(settings.rocks));
+  // The pocket just played; hidden while rocks are moving (`lit`).
+  let lastPicked = $derived(settings.showLastMove && lit === null ? match.lastMove : null);
   let playable = $derived(match.humanTurn && !match.busy && match.state ? match.state.legal_moves : []);
 
   let markers = $derived.by(() => {
@@ -160,10 +163,8 @@
       await match.sleep(delay * 2);
     }
     match.react(mover === 0 ? 'youSteal' : 'theySteal');
-    if (match.isHuman(mover)) {
-      await match.earn('first-steal');
-      if (capture.rocks >= 8) await match.earn('big-steal');
-    }
+    await match.earn('first-steal', mover);
+    if (capture.rocks >= 8) await match.earn('big-steal', mover);
   }
 
   async function celebrateFreeTurn(mover: Player) {
@@ -178,10 +179,8 @@
       match.showToast('Free turn! 🎉');
     }
     match.react(mover === 0 ? 'youFreeTurn' : 'theyFreeTurn');
-    if (match.isHuman(mover)) {
-      await match.earn('free-turn');
-      if (freeTurnChain >= 3) await match.earn('free-turn-chain');
-    }
+    await match.earn('free-turn', mover);
+    if (freeTurnChain >= 3) await match.earn('free-turn-chain', mover);
   }
 
   function resetChain() {
@@ -204,14 +203,12 @@
     worstLead = [Math.min(worstLead[0], lead0), Math.min(worstLead[1], -lead0)];
   }
 
-  /** Pockets' own end-of-game stickers. */
-  function endStickers(state: GameState, humanWon: boolean): string[] {
+  /** Pockets' own stickers for a human winner. */
+  function endStickers(state: GameState, winner: Player): string[] {
     const keys: string[] = [];
-    if (humanWon && state.winner !== null && state.winner !== -1) {
-      if (Math.abs(state.board[6] - state.board[13]) >= 10) keys.push('big-win');
-      if (worstLead[state.winner] <= -5) keys.push('comeback');
-    }
-    if ((match.isHuman(0) && state.board[6] >= 30) || (match.isHuman(1) && state.board[13] >= 30)) keys.push('full-store');
+    if (Math.abs(state.board[6] - state.board[13]) >= 10) keys.push('big-win');
+    if (worstLead[winner] <= -5) keys.push('comeback');
+    if (state.board[winner === 0 ? 6 : 13] >= 30) keys.push('full-store');
     return keys;
   }
 
@@ -235,7 +232,7 @@
   <div bind:this={boardArea}>
   <Board
     board={shown} {theme} {rockSet} {playable} {lit} hinted={match.hinted} activePlayer={match.activePlayer} {markers}
-    showArrows={settings.showArrows} sparkles={settings.funEffects}
+    showArrows={settings.showArrows} sparkles={settings.funEffects} {lastPicked}
     previewPath={hoveredMove?.sow_path ?? []}
     onpick={(pocket) => match.pick(pocket)} onhover={(i) => (hovered = i)}
   />

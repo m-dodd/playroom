@@ -13,6 +13,7 @@
 
 <Menu
   {...props}
+  game="pockets"
   title="Pockets"
   background={boardByKey(settings.board).page}
   {settings}

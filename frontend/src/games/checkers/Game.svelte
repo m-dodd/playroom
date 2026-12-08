@@ -32,6 +32,7 @@
   let worstLead = [0, 0]; // how far behind in pieces each player has been (negative)
 
   const match = new Match<GameState, Move, MoveResult>({
+    game: 'checkers',
     api,
     settings,
     save: saveSettings,
@@ -70,6 +71,8 @@
   );
   let jumpers = $derived(new Set(settings.showJumps && canAct && helpers ? helpers.jumps.map((m) => m[0]) : []));
   let danger = $derived(new Set(settings.showDanger && canAct && helpers ? helpers.danger : []));
+  // Hidden while a piece is hopping (`lit`), so it never marks a half-finished move.
+  let lastMove = $derived(settings.showLastMove && lit === null ? (match.lastMove ?? []) : []);
 
   let scores = $derived([capturedBy(0, shown), capturedBy(1, shown)] as [number, number]);
 
@@ -121,7 +124,7 @@
     }
     if (result.captured.length) await celebrateCapture(result, mover);
     if (result.crowned) await celebrateCrown(move[move.length - 1], piece, mover);
-    if (match.isHuman(mover) && kingCount(result.state.board, mover) >= 3) await match.earn('three-kings');
+    if (kingCount(result.state.board, mover) >= 3) await match.earn('three-kings', mover);
   }
 
   /** A hop over a piece: it waits, wobbling, for the thief (or just vanishes). */
@@ -157,11 +160,9 @@
       match.showToast(count > 1 ? `${count} pieces! 💥` : 'Gotcha! 💥');
     }
     match.react(mover === 0 ? 'youCapture' : 'theyCapture');
-    if (match.isHuman(mover)) {
-      await match.earn('first-capture');
-      if (count >= 2) await match.earn('double-jump');
-      if (count >= 3) await match.earn('triple-jump');
-    }
+    await match.earn('first-capture', mover);
+    if (count >= 2) await match.earn('double-jump', mover);
+    if (count >= 3) await match.earn('triple-jump', mover);
   }
 
   async function celebrateCrown(square: number, piece: number, mover: Player) {
@@ -174,7 +175,7 @@
       match.showToast('King me! 👑');
     }
     match.react(mover === 0 ? 'youCrown' : 'theyCrown');
-    if (match.isHuman(mover)) await match.earn('first-king');
+    await match.earn('first-king', mover);
   }
 
   // ---------------------------------------------------------------- counting
@@ -195,11 +196,10 @@
   }
 
   /** Checkers' own end-of-game stickers. */
-  function endStickers(state: GameState, humanWon: boolean): string[] {
-    if (!humanWon || state.winner === null || state.winner === -1) return [];
+  function endStickers(state: GameState, winner: Player): string[] {
     const keys: string[] = [];
-    if (piecesOf(state.winner, state.board) === PIECES_EACH) keys.push('flawless');
-    if (worstLead[state.winner] <= -3) keys.push('comeback');
+    if (piecesOf(winner, state.board) === PIECES_EACH) keys.push('flawless');
+    if (worstLead[winner] <= -3) keys.push('comeback');
     return keys;
   }
 
@@ -229,7 +229,8 @@
   <div bind:this={boardArea}>
     <Board
       board={shown} {theme} {pieces} {movable} selected={trail[0] ?? null} {targets} {trail}
-      hinted={match.hinted ?? []} {jumpers} {danger} {fading} {lit} showArrows={settings.showArrows} {onsquare}
+      hinted={match.hinted ?? []} {jumpers} {danger} {fading} {lit} {lastMove} showArrows={settings.showArrows}
+      {onsquare}
     />
   </div>
 

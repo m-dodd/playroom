@@ -6,7 +6,7 @@
 // A seat with no player is a guest: guests play, but nothing is counted.
 
 import { forgetStats } from './stats.svelte';
-import { adoptOldStickers, forgetStickers, GUEST } from './stickers.svelte';
+import { forgetStickers, GUEST } from './stickers.svelte';
 
 export interface Profile {
   id: string;
@@ -82,8 +82,8 @@ export function setSeat(seat: Seat, id: string | null) {
 // ------------------------------------------------------------------ changes
 
 export function addProfile(name: string, avatar: string): Profile {
+  // A new player starts with empty sticker books (their id is new).
   const profile: Profile = { id: newId(), name, avatar, levels: {} };
-  if (players.profiles.length === 0) adoptOldStickers(profile.id);
   players.profiles.push(profile);
   if (players.seats[0] === null) players.seats[0] = profile.id;
   save();

@@ -23,9 +23,23 @@ export interface StickerBook {
   award: (key: string, owner: string) => Sticker | null;
 }
 
-// Every book, so a new player can take over stickers saved before there were
-// players, and a removed player's stickers can be cleared.
-const allBooks: { storageKey: string; drop: (owner: string) => void }[] = [];
+// Every book, so a removed player's stickers can be cleared.
+const allBooks: { drop: (owner: string) => void }[] = [];
+
+// Stickers earned before there were players belonged to nobody in particular,
+// so when players arrived every book started again from empty. This runs once
+// per browser; bump the number to wipe every sticker book again.
+const STICKER_RESET = 1;
+const RESET_KEY = 'playroom-sticker-reset';
+
+function resetOldStickers() {
+  if (Number(localStorage.getItem(RESET_KEY) ?? 0) >= STICKER_RESET) return;
+  const bookKeys = Object.keys(localStorage).filter((key) => /-stickers(:|$)/.test(key));
+  for (const key of bookKeys) localStorage.removeItem(key);
+  localStorage.setItem(RESET_KEY, String(STICKER_RESET));
+}
+
+resetOldStickers();
 
 /** A sticker book saved under `storageKey:<owner>`. `renameOld` maps keys saved by older versions. */
 export function createStickerBook(
@@ -59,7 +73,6 @@ export function createStickerBook(
   }
 
   allBooks.push({
-    storageKey,
     drop(owner) {
       cache.delete(owner);
       localStorage.removeItem(`${storageKey}:${owner}`);
@@ -82,16 +95,6 @@ export function createStickerBook(
       return stickers.find((sticker) => sticker.key === key) ?? null;
     },
   };
-}
-
-/** The first player gets the stickers earned before there were players. */
-export function adoptOldStickers(owner: string) {
-  for (const { storageKey } of allBooks) {
-    const old = localStorage.getItem(storageKey);
-    if (old === null) continue;
-    localStorage.setItem(`${storageKey}:${owner}`, old);
-    localStorage.removeItem(storageKey);
-  }
 }
 
 /** A player was removed: clear their stickers in every book. */

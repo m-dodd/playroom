@@ -8,10 +8,11 @@ from __future__ import annotations
 import argparse
 import threading
 import webbrowser
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -21,6 +22,23 @@ from playroom.games import GAMES
 FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
 
 app = FastAPI(title="Playroom")
+
+
+@app.middleware("http")
+async def always_check_for_a_new_page(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Make browsers ask for the page each time, so a new build shows up on reload.
+
+    The page names its script and styles by content hash, so those can be cached;
+    only the page itself must never be served stale.
+    """
+    response = await call_next(request)
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 for game in GAMES.values():
     app.include_router(make_router(game))
 

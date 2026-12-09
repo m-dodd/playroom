@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Rules from './Rules.svelte';
   import { onMount } from 'svelte';
   import GameScreen from '../../shared/GameScreen.svelte';
   import { centreOf } from '../../shared/geometry';
@@ -82,7 +83,7 @@
   let yourTurnText = $derived.by(() => {
     const who = match.vsComputer ? '' : `${match.names[position?.to_move ?? 0]}, `;
     const say = (text: string) => (who ? who + text : text[0].toUpperCase() + text.slice(1));
-    if (target === null) return say('roll the dice! 🎲');
+    if (target === null) return say('roll the dice, then open doors that add up to your roll! 🎲');
     if (match.hinted && isGiveUp(match.hinted)) return 'There is no way to make it. Tap I\'m stuck. 😵';
     return say(`tap doors that add up to ${target} 👆`);
   });
@@ -237,6 +238,8 @@
   background={theme.page}
   {scores}
   {yourTurnText}
+  title="Number Doors"
+  {Rules}
   {settings}
   save={saveSettings}
   helpers={HELPERS}

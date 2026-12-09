@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Rules from './Rules.svelte';
   import { onMount } from 'svelte';
   import { EFFECT_MS, STEAL_TIMING } from '../../shared/Effects.svelte';
   import GameScreen from '../../shared/GameScreen.svelte';
@@ -221,6 +222,8 @@
   background={theme.page}
   {scores}
   {yourTurnText}
+  title="Checkers"
+  {Rules}
   {settings}
   save={saveSettings}
   helpers={HELPERS}

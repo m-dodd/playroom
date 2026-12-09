@@ -96,6 +96,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
   effect: Effect | null = $state(null);
   shaking = $state(false);
   settingsOpen = $state(false);
+  rulesOpen = $state(false);
   gameStickers: EarnedSticker[] = $state([]);
 
   // ---- fixed for the whole game (changing them starts a new game)
@@ -127,7 +128,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
     this.owners = [players.seats[0], this.vsComputer ? null : players.seats[1]];
     this.stickerOwners = [ownerOf(0), ownerOf(1)];
     this.nextUp = this.vsComputer ? nextOpponent(opponents, settings.level) : null;
-    this.sleep = pausableSleep(() => config.isPaused() || this.settingsOpen);
+    this.sleep = pausableSleep(() => config.isPaused() || this.settingsOpen || this.rulesOpen);
   }
 
   // ------------------------------------------------------------------ questions

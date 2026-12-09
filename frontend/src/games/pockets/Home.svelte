@@ -1,5 +1,6 @@
 <script lang="ts">
   import Menu from '../../shared/Menu.svelte';
+  import Rules from './Rules.svelte';
   import type { HomeProps } from '../../shared/Session.svelte';
   import BoardPicker from './BoardPicker.svelte';
   import { OPPONENTS, STICKERS } from './opponents.svelte';
@@ -21,6 +22,7 @@
   opponents={OPPONENTS}
   helpers={HELPERS}
   book={STICKERS}
+  {Rules}
 >
   {#snippet look()}
     <section>
@@ -44,13 +46,5 @@
         {/each}
       </span>
     </label>
-  {/snippet}
-
-  {#snippet rules()}
-    <li>👆 Pick a pocket on your side. Its rocks are dropped one by one into the next pockets, going around the board.</li>
-    <li>🏠 Your store is the big pocket on your right. Rocks there are your points.</li>
-    <li>🎉 If your last rock lands in your store, you get a free turn!</li>
-    <li>💥 If your last rock lands in an empty pocket on your side, you steal it plus all the rocks across from it.</li>
-    <li>🏁 When one side runs out of rocks, the game ends. Most rocks in their store wins!</li>
   {/snippet}
 </Menu>

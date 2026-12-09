@@ -165,7 +165,8 @@ them one at a time:
 | `themes.ts` | Board colours, disc styles |
 | `Board.svelte` | Draws the board. Put `data-slot={cell}` on each cell, so effects can find it |
 | `Game.svelte` | Turns taps into moves and animates them (below) |
-| `Home.svelte` | The menu: the shared `Menu` (with `game="four"`) plus this game's pickers and rules |
+| `Home.svelte` | The menu: the shared `Menu` (with `game="four"`) plus this game's pickers |
+| `Rules.svelte` | How to play, as `<li>`s; the menu's "How to play" and the game's ❓ Rules button both show it |
 
 `Game.svelte` is mostly a `Match` and a `GameScreen`:
 
@@ -188,7 +189,8 @@ function oncolumn(column: number) {
 
 ```svelte
 <GameScreen {match} background={theme.page} {scores} yourTurnText="Your turn! Pick a column 👇"
-            {settings} save={saveSettings} helpers={HELPERS} settingsNote="..." {onmenu}>
+            title="Four in a Row" {Rules} {settings} save={saveSettings} helpers={HELPERS}
+            settingsNote="..." {onmenu}>
   <div bind:this={boardArea}>
     <Board board={shown} {theme} {oncolumn} />
   </div>

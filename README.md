@@ -23,7 +23,8 @@ the black window to stop.
 You need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) installed.
 
 Every game has the same buttons: Menu, New game, Undo, Hint (shows the move the
-Dragon would play), ⚙️ Settings, sound on/off.
+Dragon would play), ⚙️ Settings, ❓ Rules (how to play, mid-game; the computer
+waits while it is open), sound on/off.
 
 A game's menu fits on one screen, with **Play** at the top. Who's playing and
 the opponent are on the left, the look and the helpers on the right; stickers

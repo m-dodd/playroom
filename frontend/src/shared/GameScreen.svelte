@@ -1,5 +1,5 @@
 <script lang="ts" generics="State extends BaseState, Move, Moved extends { state: State }">
-  import type { Snippet } from 'svelte';
+  import type { Component, Snippet } from 'svelte';
   import { fly } from 'svelte/transition';
   import Effects from './Effects.svelte';
   import type { Helper } from './HelperToggles.svelte';
@@ -7,6 +7,7 @@
   import PlayerChip from './PlayerChip.svelte';
   import { PLAYER_COLORS } from './players';
   import ResultCard from './ResultCard.svelte';
+  import RulesPopup from './RulesPopup.svelte';
   import SettingsSheet from './SettingsSheet.svelte';
 
   // Everything around a game's board, the same for every game: the buttons,
@@ -25,10 +26,12 @@
     onmenu: () => void;
     children: Snippet; // the board
     settingsSections?: Snippet; // the game's own parts of the settings sheet
+    title: string;
+    Rules: Component; // the game's Rules.svelte, for the ❓ Rules button
   }
   let {
     match, background, scores, yourTurnText, settings, save, helpers, settingsNote, onmenu, children,
-    settingsSections,
+    settingsSections, title, Rules,
   }: Props = $props();
 
   let state = $derived(match.state);
@@ -41,6 +44,7 @@
     <button class="pill" onclick={() => match.undo()} disabled={match.busy || match.history.length === 0}>↩️ Undo</button>
     <button class="pill" onclick={() => match.hint()} disabled={!match.humanTurn || match.busy}>💡 Hint</button>
     <button class="pill" class:open={match.settingsOpen} onclick={() => (match.settingsOpen = true)}>⚙️ Settings</button>
+    <button class="pill" class:open={match.rulesOpen} onclick={() => (match.rulesOpen = true)}>❓ Rules</button>
     <button class="pill" onclick={() => match.toggleSound()}>{settings.muted ? '🔇' : '🔊'}</button>
   </header>
 
@@ -90,6 +94,10 @@
     <SettingsSheet {settings} {save} {helpers} note={settingsNote} onclose={() => (match.settingsOpen = false)}>
       {@render settingsSections?.()}
     </SettingsSheet>
+  {/if}
+
+  {#if match.rulesOpen}
+    <RulesPopup {title} {Rules} onclose={() => (match.rulesOpen = false)} />
   {/if}
 
   {#if state?.is_over && !match.busy}

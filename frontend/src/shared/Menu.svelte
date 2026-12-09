@@ -9,13 +9,14 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import type { Component, Snippet } from 'svelte';
   import HelperToggles, { type Helper } from './HelperToggles.svelte';
   import OpponentPicker from './OpponentPicker.svelte';
   import type { Opponent } from './opponents';
   import { PLAYER_COLORS } from './players';
   import Popup from './Popup.svelte';
   import { levelFor, ownerOf, players, rememberLevel, seatLook } from './profiles.svelte';
+  import RulesPopup from './RulesPopup.svelte';
   import SeatPicker from './SeatPicker.svelte';
   import type { HomeProps } from './Session.svelte';
   import type { Speed } from './settings.svelte';
@@ -40,10 +41,10 @@
     book: Book;
     look?: Snippet; // <section>s: boards, pieces...
     options?: Snippet; // extra <label>s in the options box
-    rules: Snippet; // <li>s for "How to play"
+    Rules: Component; // the game's Rules.svelte: <li>s for "How to play"
   }
   let {
-    game, title, background, settings, save, opponents, helpers, book, look, options, rules,
+    game, title, background, settings, save, opponents, helpers, book, look, options, Rules,
     onplay, pausedGame, onresume, onshelf,
   }: Props = $props();
 
@@ -203,10 +204,7 @@
 {/if}
 
 {#if showRules}
-  <Popup onclose={() => (showRules = false)}>
-    <h2 class="rules-title">How to play {title}</h2>
-    <ul class="rules">{@render rules()}</ul>
-  </Popup>
+  <RulesPopup {title} {Rules} onclose={() => (showRules = false)} />
 {/if}
 
 <style>
@@ -393,17 +391,6 @@
     font-size: 15px;
   }
 
-  .rules-title {
-    margin: 0 40px 6px;
-    text-align: center;
-    color: #3d2a5c;
-  }
-  .rules {
-    padding: 4px 8px 4px 28px;
-    font-size: 18px;
-    line-height: 1.6;
-    color: #333;
-  }
   @keyframes glow {
     50% { filter: brightness(1.12); transform: scale(1.05); }
   }

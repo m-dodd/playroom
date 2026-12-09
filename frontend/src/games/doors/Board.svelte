@@ -59,6 +59,7 @@
         aria-label="door {door}{isOpen ? ', open' : ''}"
       >
         <span class="behind">{theme.surprises[door - 1]}</span>
+        {#if isOpen}<span class="tag">{door}</span>{/if}
         <span class="panel" class:open={isOpen}>
           <span class="number">{door}</span>
         </span>
@@ -171,7 +172,19 @@
     place-items: center;
     font-size: calc(min(var(--slot), 78px) * 0.55);
   }
-  /* The door itself swings open on its left hinge. */
+  /* Which door this was, once it is open: a small number in the corner. */
+  .tag {
+    position: absolute;
+    right: 5px;
+    bottom: 3px;
+    font-size: calc(min(var(--slot), 78px) * 0.24);
+    font-weight: 900;
+    color: color-mix(in srgb, var(--door) 70%, #000);
+    opacity: 0.8;
+  }
+  /* The door itself swings open on its left hinge. It stops short of 90deg,
+     so it stands out towards you inside its own slot instead of folding back
+     over the door next to it (and hiding that door's number). */
   .panel {
     position: absolute;
     inset: 0;
@@ -186,8 +199,8 @@
     place-items: center;
   }
   .panel.open {
-    transform: rotateY(-115deg);
-    filter: brightness(0.7);
+    transform: rotateY(-80deg);
+    filter: brightness(0.75);
   }
   .number {
     font-size: calc(min(var(--slot), 78px) * 0.5);
@@ -197,7 +210,7 @@
     transition: opacity 0.25s;
   }
   .panel.open .number {
-    opacity: 0; /* the back of the door is blank, not a mirrored number */
+    opacity: 0; /* edge-on, the number would only be a smear */
   }
   .slot:not(:disabled):hover .panel:not(.open) {
     transform: translateY(-4px);

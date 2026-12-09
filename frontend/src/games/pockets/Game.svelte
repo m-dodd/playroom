@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Rules from './Rules.svelte';
   import { onMount } from 'svelte';
   import { EFFECT_MS, STEAL_TIMING } from '../../shared/Effects.svelte';
   import GameScreen from '../../shared/GameScreen.svelte';
@@ -223,6 +224,8 @@
   background={theme.page}
   scores={[shown[6], shown[13]]}
   {yourTurnText}
+  title="Pockets"
+  {Rules}
   {settings}
   save={saveSettings}
   helpers={HELPERS}

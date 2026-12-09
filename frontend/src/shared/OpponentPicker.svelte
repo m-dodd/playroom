@@ -2,7 +2,8 @@
   import type { Opponent } from './opponents';
 
   // The ladder of computer opponents: easiest first, a medal on each one
-  // beaten, and "Next up!" on the one after the strongest beaten so far.
+  // beaten, and "Next!" on the one after the strongest beaten so far. Small
+  // tiles in one row; what the picked one is like shows underneath.
   interface Props {
     opponents: Opponent[];
     selected: string;
@@ -15,51 +16,55 @@
     const strongestBeaten = opponents.findLastIndex((o) => hasBeaten(o.level));
     return opponents[strongestBeaten + 1]?.level ?? null;
   });
+  let pickedStep = $derived(Math.max(0, opponents.findIndex((o) => o.level === selected)));
+  let picked = $derived(opponents[pickedStep]);
 </script>
 
-<p class="ladder-note">Easiest first. Beat one to earn its sticker, then try the next!</p>
 <div class="opponents">
   {#each opponents as opponent, step (opponent.level)}
-    <button class="opponent" class:picked={selected === opponent.level} onclick={() => onpick(opponent.level)}>
+    <button class="opponent" class:picked={selected === opponent.level} onclick={() => onpick(opponent.level)}
+      title="Level {step + 1}: {opponent.blurb}">
       {#if hasBeaten(opponent.level)}<span class="medal" title="You beat {opponent.name}!">🏅</span>{/if}
-      {#if nextUp === opponent.level}<span class="next-up">Next up!</span>{/if}
+      {#if nextUp === opponent.level}<span class="next-up">Next!</span>{/if}
       <span class="face">{opponent.face}</span>
-      {opponent.name}
-      <small>Level {step + 1}</small>
-      <small class="blurb">{opponent.blurb}</small>
+      <span class="name">{opponent.name}</span>
+      <small>{step + 1}</small>
     </button>
   {/each}
 </div>
+{#if picked}
+  <p class="about">
+    <b>{picked.face} {picked.name}, level {pickedStep + 1}:</b> {picked.blurb}
+    {#if !hasBeaten(picked.level)}<span class="note">Beat it to earn its sticker!</span>{/if}
+  </p>
+{/if}
 
 <style>
-  .ladder-note {
-    margin: -4px 0 10px;
-    text-align: center;
-    font-weight: 700;
-    color: #3d2a5c;
-    opacity: 0.75;
-  }
   .opponents {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 5px;
     justify-content: center;
+    padding-top: 6px;
   }
   .opponent {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    width: 160px;
-    padding: 10px 10px 12px;
-    font-size: 20px;
+    width: 58px;
+    padding: 4px 2px 3px;
+    font: inherit;
     font-weight: 800;
-    border-radius: 22px;
-    border: 4px solid transparent;
+    border-radius: 16px;
+    border: 3px solid transparent;
     background: #fff;
     cursor: pointer;
     color: #3d2a5c;
+    transition: transform 0.15s;
+  }
+  .opponent:hover {
+    transform: translateY(-2px);
   }
   .opponent.picked {
     border-color: #ff5fa2;
@@ -67,38 +72,48 @@
     transform: translateY(-2px);
   }
   .face {
-    font-size: 36px;
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  .name {
+    font-size: 12px;
   }
   small {
-    font-size: 13px;
-    text-transform: uppercase;
-    opacity: 0.6;
-  }
-  small.blurb {
-    text-transform: none;
-    opacity: 0.8;
-    font-weight: 600;
+    font-size: 11px;
+    opacity: 0.55;
   }
   .medal {
     position: absolute;
     top: -8px;
     right: -6px;
-    font-size: 30px;
+    font-size: 20px;
     filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
   }
   .next-up {
     position: absolute;
-    top: -12px;
+    top: -11px;
     left: 50%;
     translate: -50% 0;
     background: #2fbf71;
     color: #fff;
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 900;
-    padding: 2px 10px;
+    padding: 1px 7px;
     border-radius: 999px;
     white-space: nowrap;
     animation: nudge 1.4s ease-in-out infinite;
+  }
+  .about {
+    margin: 8px 4px 0;
+    text-align: center;
+    font-size: 15px;
+    color: #3d2a5c;
+    min-height: 2.6em;
+  }
+  .note {
+    display: block;
+    font-size: 13px;
+    opacity: 0.7;
   }
   @keyframes nudge {
     50% { transform: translateY(-3px); }

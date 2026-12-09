@@ -92,7 +92,7 @@
 
 <style>
   .wrap {
-    --size: min(92vw, calc(64vh * 7 / 6), 640px);
+    --size: min(92vw, calc(56vh * 7 / 6), 640px);
     width: var(--size);
     display: flex;
     flex-direction: column;

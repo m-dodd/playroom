@@ -15,6 +15,8 @@ backend/src/playroom/          Python (FastAPI). Knows the rules and plays the c
     __init__.py                GAMES: every game the server offers
     pockets/                   rules, rule players, value net + training, definition
     checkers/                  rules, rule players, definition
+    four_in_a_row/             rules (bitboards), rule players, definition
+    number_doors/              rules with dice, chance-counting players, definition
   server.py                    one web server for all games; serves the built frontend
   ladder.py                    playroom-ladder: do the levels really get harder?
 
@@ -24,7 +26,7 @@ frontend/src/                  Svelte 5. Draws the games and runs the turns.
   shared/                      shared by every game
     match.svelte.ts            Match: whose turn, the computer, undo, hint, stickers, results
     GameScreen.svelte          everything around a board: buttons, name tags, banners...
-    Menu.svelte                the menu: players, opponent, options, helpers, stickers
+    Menu.svelte                the menu, fitted to one screen: Play at the top; stickers and rules in a Popup
     profiles.svelte.ts         the players (name, avatar) and who sits in each seat
     stats.svelte.ts            each player's results, per game
     PlayersPage.svelte         the players and stats page; ProfileEditor, SeatPicker
@@ -33,6 +35,8 @@ frontend/src/                  Svelte 5. Draws the games and runs the turns.
     ...                        settings, stickers, opponents ladder, sound, confetti
   games/pockets/               Board, Pocket, themes, settings, opponents, Game, Home
   games/checkers/              Board, themes, settings, opponents, Game, Home
+  games/four/                  Board, themes, settings, opponents, Game, Home
+  games/doors/                 Board, Die, themes, settings, opponents, Game, Home
 ```
 
 ## The one idea: a contract
@@ -51,9 +55,17 @@ answered, and every game answers them the same way
 
 Anything that answers those five gets, for free: a computer opponent at any
 depth, a "think for 2 seconds" opponent, a Hint button, and the ladder that
-measures them. Pockets answers them for mancala; checkers for checkers. This
+measures them. Pockets answers them for mancala; checkers for checkers; Four in
+a Row for itself. This
 is the same trick as a `Protocol` (or an interface, in other languages): code
 written against the contract works with every game that keeps it.
+
+Number Doors bends the contract once: it has dice, so `apply` is random when
+the move is a roll. Search can't plan through dice, so it can't use the shared
+search players. It brings its own players, which work out the chances exactly
+(9 doors are open or closed only 512 ways), and its own Hint player
+(`GameDefinition.hint_player`). The screen marks rolls as moves undo can't take
+back (`MatchConfig.undoable`), so a child can't roll again until the dice are kind.
 
 ## One move, start to finish
 
@@ -93,13 +105,15 @@ per animal. The backend levels are built from the shared players:
 - Game rule players: one trick each (Pockets: free turns, steals, guarding).
 - `SloppyPlayer`: another player that makes random moves some of the time.
 - `SearchPlayer`: looks N moves ahead. Pockets gives it a trained neural net
-  as its judge of positions; checkers uses the hand-written `score`.
+  as its judge of positions; checkers and Four in a Row use the hand-written `score`.
+- Number Doors has its own players (dice): they differ mostly in how often they
+  miss a sum, because choosing well barely matters next to the dice.
 - `DeepSearchPlayer`: searches deeper and deeper until its time runs out.
 
 `playroom-ladder <game>` plays each level against the one below and prints
 the score (1.00 = wins every game). The goal is about 0.6-0.8 at every step,
-so each new animal is beatable but takes some learning. The numbers are in
-each game's `definition.py`.
+so each new animal is beatable but takes some learning (Number Doors' dice keep
+its steps nearer 0.55). The numbers are in each game's `definition.py`.
 
 ## What lives where
 

@@ -7,11 +7,11 @@ import { createStickerBook } from '../../shared/stickers.svelte';
 export const OPPONENTS = ladder([
   ['chick', 'Drops its discs anywhere.'],
   ['bunny', 'Makes four if it can, but never blocks yours.'],
-  ['turtle', 'Makes four, and blocks yours.'],
-  ['kitty', 'Blocks, and watches for traps. Still a bit wobbly.'],
-  ['puppy', 'Blocks, avoids traps, and loves the middle.'],
-  ['fox', 'Thinks 2 moves ahead.'],
-  ['owl', 'Thinks 4 moves ahead.'],
+  ['turtle', 'Makes four, and sometimes blocks yours.'],
+  ['kitty', 'Makes four, and always blocks yours.'],
+  ['puppy', 'Blocks, avoids traps, and loves the middle. A little wobbly.'],
+  ['fox', 'Thinks 2 moves ahead, most of the time.'],
+  ['owl', 'Thinks 4 moves ahead, almost always.'],
   ['lion', 'Thinks 6 moves ahead.'],
   ['dragon', 'Thinks very far ahead. Good luck!'],
 ]);

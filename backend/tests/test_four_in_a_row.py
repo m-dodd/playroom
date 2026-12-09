@@ -169,6 +169,21 @@ def test_helpers_show_wins_blocks_and_traps():
     assert helpers["wins"] == []
 
 
+def test_a_trap_is_the_column_under_their_four():
+    # o needs the cell above the empty bottom of column 3 to finish o o o across row 2.
+    state = position("""
+        .......
+        .......
+        .......
+        .......
+        ooo....
+        xxo.xx.
+    """)
+    helpers = _helpers(state)
+    assert helpers["traps"] == [3]
+    assert helpers["blocks"] == []
+
+
 def test_rule_player_wins_then_blocks():
     can_win = position("""
         .......

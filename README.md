@@ -8,6 +8,8 @@ effects and a sticker book.
 |---|---|
 | 🪨 **Pockets** | Mancala (Kalah rules). Sow your rocks around the board; free turns and sneaky steals. |
 | 👑 **Checkers** | American checkers (official rules). Jump the other pieces and race to get a king. |
+| 🔴 **Four in a Row** | Drop discs into a 7-by-6 grid; first to line up four across, up or on a slant wins. |
+| 🚪 **Number Doors** | A dice game for adding up: roll two dice, open doors that add up to the roll, lowest total of closed doors wins. |
 
 ## Play
 
@@ -22,6 +24,10 @@ You need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) inst
 
 Every game has the same buttons: Menu, New game, Undo, Hint (shows the move the
 Dragon would play), ⚙️ Settings, sound on/off.
+
+A game's menu fits on one screen, with **Play** at the top. Who's playing and
+the opponent are on the left, the look and the helpers on the right; stickers
+(⭐) and the rules (❓) open in a pop-up.
 
 - **Menu** keeps your game: it waits behind the menu, and "Back to my game" picks it
   up again. "◀ All games" goes back to the shelf; a game you started there shows
@@ -51,20 +57,29 @@ computer (no accounts online).
 
 Easiest first, the same nine animals in every game. Each one wins about 60-80%
 of games against the one before it, so children can climb one small step at a
-time (measured: Pockets 0.56-0.81 a step, Checkers 0.60-0.81; the numbers are
-above `LEVELS` in each game's `definition.py`). Beating one earns its sticker, and the win card offers the next.
+time (measured: Pockets 0.56-0.81 a step, Checkers 0.60-0.81, Four in a Row
+0.66-0.79; the numbers are
+above `LEVELS` in each game's `definition.py`). Number Doors is a dice game, so
+its steps are smaller (about 0.55 each): luck evens things out, and even
+Dragon loses some games to Chick. Beating one earns its sticker, and the win card offers the next.
 
-| # | Who | Pockets | Checkers |
-|---|-----|---------|----------|
-| 1 | Chick 🐣 | Any pocket | Any move |
-| 2 | Bunny 🐰 | The value net after only 300 games of self-play, with some randomness | The careful player, 70% random moves |
-| 3 | Turtle 🐢 | Always takes a free turn | The careful player, 45% random moves |
-| 4 | Kitty 🐱 | Free turns, and the biggest steal it can see | The careful player, 20% random moves |
-| 5 | Puppy 🐶 | Free turns, steals, and moves its rocks out of danger | Careful: biggest jump, goes for kings, never leaves a piece to be jumped |
-| 6 | Fox 🦊 | The trained value net, looking one move ahead | Looks 2 moves ahead |
-| 7 | Owl 🦉 | The trained net plus a 2-move look-ahead | Looks 4 moves ahead |
-| 8 | Lion 🦁 | The trained net plus a 4-move look-ahead | Looks 6 moves ahead |
-| 9 | Dragon 🐉 | Alpha-beta search, 1.5 seconds a move | Alpha-beta search, 2 seconds a move |
+| # | Who | Pockets | Checkers | Four in a Row |
+|---|-----|---------|----------|---------------|
+| 1 | Chick 🐣 | Any pocket | Any move | Any column |
+| 2 | Bunny 🐰 | The value net after only 300 games of self-play, with some randomness | The careful player, 70% random moves | Makes four when it can, never blocks |
+| 3 | Turtle 🐢 | Always takes a free turn | The careful player, 45% random moves | Makes four and blocks, 35% random moves |
+| 4 | Kitty 🐱 | Free turns, and the biggest steal it can see | The careful player, 20% random moves | Makes four, always blocks |
+| 5 | Puppy 🐶 | Free turns, steals, and moves its rocks out of danger | Careful: biggest jump, goes for kings, never leaves a piece to be jumped | Careful: makes four, blocks, never opens a trap, likes the middle; 10% random |
+| 6 | Fox 🦊 | The trained value net, looking one move ahead | Looks 2 moves ahead | Looks 2 moves ahead, 15% random moves |
+| 7 | Owl 🦉 | The trained net plus a 2-move look-ahead | Looks 4 moves ahead | Looks 4 moves ahead, 8% random moves |
+| 8 | Lion 🦁 | The trained net plus a 4-move look-ahead | Looks 6 moves ahead | Looks 6 moves ahead |
+| 9 | Dragon 🐉 | Alpha-beta search, 1.5 seconds a move | Alpha-beta search, 2 seconds a move | Alpha-beta search, 2 seconds a move |
+
+In Number Doors every animal plays the same way (take the roll, open doors
+that add up to it); they differ in how often they miss a roll they could have
+made. Chick misses 80% of them, then 60%, 45%, 33%, 23%, 15%, 8%, 3%. Dragon
+never misses and picks the doors that give it the best chance to win, worked
+out exactly over every roll still to come.
 
 The Pockets net is **reinforcement learning**: a small neural network (numpy,
 about 2.5k weights) learns "how good is this position?" by playing itself
@@ -115,6 +130,37 @@ pieces that could be jumped; **last move** tints the squares of the move just
 played, with a dashed box where it started; **turn banner** shows the big "Your
 turn!" sign; **fun effects** send a character to grab captured pieces and drop
 a crown on new kings. 17 stickers to earn.
+
+## Four in a Row 🔴
+
+- Take turns dropping a disc into a column. It falls to the lowest empty spot.
+- Four of your discs in a line wins: across, up, or on a slant.
+- A full board with no four is a tie.
+
+Tap a column (or anywhere above it) to drop. Helpers (each can be turned off):
+**my wins** puts ⭐ over a column that makes four; **block!** puts 🛡️ over a
+column the other player would win in; **traps** puts ⚠️ over a column that
+would let them win right on top of your disc; **last move** rings the disc just
+dropped; **turn banner**; **fun effects** cheer a block and a four.
+
+## Number Doors 🚪
+
+- Each player has a row of doors: 1 to 9 (or 1 to 6 for little ones).
+- Roll two dice. Open doors that add up to the roll: 8 could be 8, or 5 + 3,
+  or 1 + 3 + 4. Then roll again.
+- When your 7, 8 and 9 are open, you roll one die instead of two.
+- If no closed doors add up to the roll, your turn is over. Add up your closed
+  doors: that is your score.
+- Then the other player has a go. Lowest score wins; open every door and you
+  score 0. The second player stops as soon as they are lower.
+
+Tap doors until they add up to the roll (when only one choice fits, it opens by
+itself). Tap **I'm stuck** when nothing adds up: your turn ends. If a way was
+there after all, the game shows it ("2 + 6 = 8 would have worked!").
+Helpers (each can be turned off): **ways** shows a chip for every way to make
+the roll; **chances** adds, on each way, the chance your next roll works;
+**good rolls** shows bars for the totals your closed doors can still make, tall
+for the likely ones (7 is the most likely); **turn banner**; **fun effects**.
 
 ## Learn how it works
 

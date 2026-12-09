@@ -26,16 +26,29 @@ def _careful(mistake_rate: float) -> SloppyPlayer:
     return SloppyPlayer(RULES, RulePlayer(win=True, block=True, safe=True, middle=True), mistake_rate)
 
 
+def _sloppy_blocker(mistake_rate: float) -> SloppyPlayer:
+    """Wins and blocks; random `mistake_rate` of the time."""
+    return SloppyPlayer(RULES, RulePlayer(win=True, block=True), mistake_rate)
+
+
 # Weakest first. Score of each against the one before it (1.00 = wins every
-# game), measured with `playroom-ladder four`, seats swapped: see LADDER_NOTES.
+# game), measured 2026-12-08 with `playroom-ladder four`, seats swapped:
+#   bunny 0.73, turtle 0.66, kitty 0.72, puppy 0.73, fox 0.79, owl 0.71,
+#   lion 0.67 (200 games each), dragon 0.75 (60 games: slow, so +-0.06).
+# Plain search goes up unevenly: depth 2 beats the careful rule player 0.89 and
+# depth 6 barely beats depth 4 (0.51), so Fox and Owl make a few random moves.
 LEVELS = [
     Level("chick", "any column", lambda: RandomPlayer(RULES)),
     Level("bunny", "makes four when it can", lambda: RulePlayer(win=True)),
-    Level("turtle", "makes four, blocks yours", lambda: RulePlayer(win=True, block=True)),
-    Level("kitty", "makes four, blocks, careful, 25% random", lambda: _careful(0.25)),
-    Level("puppy", "makes four, blocks, careful, likes the middle", lambda: _careful(0.0)),
-    Level("fox", "search, 2 moves ahead", lambda: SearchPlayer(RULES, 2)),
-    Level("owl", "search, 4 moves ahead", lambda: SearchPlayer(RULES, 4)),
+    Level("turtle", "makes four, blocks yours, 35% random", lambda: _sloppy_blocker(0.35)),
+    Level("kitty", "makes four, blocks yours", lambda: RulePlayer(win=True, block=True)),
+    Level("puppy", "makes four, blocks, careful, likes the middle, 10% random", lambda: _careful(0.1)),
+    Level(
+        "fox", "search, 2 moves ahead, 15% random", lambda: SloppyPlayer(RULES, SearchPlayer(RULES, 2), 0.15)
+    ),
+    Level(
+        "owl", "search, 4 moves ahead, 8% random", lambda: SloppyPlayer(RULES, SearchPlayer(RULES, 4), 0.08)
+    ),
     Level("lion", "search, 6 moves ahead", lambda: SearchPlayer(RULES, 6)),
     Level("dragon", "deep search, 2 s", lambda: DeepSearchPlayer(RULES, 2.0)),
 ]
@@ -91,7 +104,8 @@ def _helpers(state: State) -> dict:
     if winner(state) is not None:
         return {"wins": [], "blocks": [], "traps": []}
     me, them = state.to_move, 1 - state.to_move
-    traps = [column for column in legal_moves(state) if winning_columns(drop(state, column), them)]
+    # Only the hole right above the new disc: a four elsewhere is a block not made, not a trap.
+    traps = [column for column in legal_moves(state) if column in winning_columns(drop(state, column), them)]
     return {"wins": winning_columns(state, me), "blocks": winning_columns(state, them), "traps": traps}
 
 

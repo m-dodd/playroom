@@ -1,9 +1,14 @@
 # Adding a game
 
 This walks through adding **Four in a Row** (drop discs into columns; four
-of yours in a line wins). Any two-player game with no dice and no hidden
-cards fits the same way. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for
-the big picture.
+of yours in a line wins). Any two-player game with no hidden cards fits the
+same way. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the big picture.
+
+Four in a Row is now on the shelf, built from this guide: compare with
+`backend/src/playroom/games/four_in_a_row/` and `frontend/src/games/four/`.
+The real one keeps the board as two bitmasks rather than a tuple of cells, so
+search runs fast enough in Python to look 6+ moves ahead. A game with dice
+needs a little more: see [Games with dice](#games-with-dice) at the end.
 
 You write four things: the **rules**, a **definition** that tells the server
 about the game, a **board** that draws it, and a **game screen** that turns
@@ -231,6 +236,22 @@ results in a comment above `LEVELS`, and match the blurbs in
 Run `Playroom.bat` (or `./start.sh`), pick Four in a Row, and play a whole
 game against every level you can beat. Then ask a child to try it. They will
 find the confusing bits in about a minute.
+
+## Games with dice
+
+Number Doors (`games/number_doors/`, `frontend/src/games/doors/`) shows how:
+
+- `apply` is random for a roll. Keep a deterministic version too (`roll(state,
+  dice)`), so `describe_move` can report the dice it rolled and tests can pick them.
+- The shared search can't plan through dice: write the game's own players, and
+  set `hint_player` on the `GameDefinition`. If the game is small, the best
+  player can work out the chances exactly (dynamic programming over positions).
+- Set `opening_plies=0`: the ladder's random openings aren't needed, the dice
+  already make every game different. Measure with many games (thousands): luck
+  is noisy.
+- On the screen, pass `undoable` to `Match` so a roll can't be undone.
+- Expect gentle ladder steps. Find what skill really wins games and make the
+  levels differ in that (in Number Doors: spotting a sum at all).
 
 ## Checklist
 

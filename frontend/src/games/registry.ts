@@ -8,6 +8,12 @@ import type { StickerBook } from '../shared/stickers.svelte';
 import CheckersGame from './checkers/Game.svelte';
 import CheckersHome from './checkers/Home.svelte';
 import { OPPONENTS as CHECKERS_OPPONENTS, STICKERS as CHECKERS_STICKERS } from './checkers/opponents.svelte';
+import DoorsGame from './doors/Game.svelte';
+import DoorsHome from './doors/Home.svelte';
+import { OPPONENTS as DOORS_OPPONENTS, STICKERS as DOORS_STICKERS } from './doors/opponents.svelte';
+import FourGame from './four/Game.svelte';
+import FourHome from './four/Home.svelte';
+import { OPPONENTS as FOUR_OPPONENTS, STICKERS as FOUR_STICKERS } from './four/opponents.svelte';
 import PocketsGame from './pockets/Game.svelte';
 import PocketsHome from './pockets/Home.svelte';
 import { OPPONENTS as POCKETS_OPPONENTS, STICKERS as POCKETS_STICKERS } from './pockets/opponents.svelte';
@@ -46,5 +52,27 @@ export const GAMES: ShelfGame[] = [
     Game: CheckersGame,
     opponents: CHECKERS_OPPONENTS,
     stickers: CHECKERS_STICKERS,
+  },
+  {
+    key: 'four',
+    title: 'Four in a Row',
+    icon: '🔴',
+    blurb: 'Drop your discs. Get four in a line, and block theirs!',
+    color: '#7bb8ff',
+    Home: FourHome,
+    Game: FourGame,
+    opponents: FOUR_OPPONENTS,
+    stickers: FOUR_STICKERS,
+  },
+  {
+    key: 'doors',
+    title: 'Number Doors',
+    icon: '🚪',
+    blurb: 'Roll the dice and open doors that add up. Lowest score wins!',
+    color: '#8fd694',
+    Home: DoorsHome,
+    Game: DoorsGame,
+    opponents: DOORS_OPPONENTS,
+    stickers: DOORS_STICKERS,
   },
 ];

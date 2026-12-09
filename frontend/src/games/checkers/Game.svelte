@@ -4,6 +4,8 @@
   import GameScreen from '../../shared/GameScreen.svelte';
   import { centreOf } from '../../shared/geometry';
   import { Match, type Player } from '../../shared/match.svelte';
+  import PiecePicker from '../../shared/PiecePicker.svelte';
+  import { piecesByKey } from '../../shared/pieces';
   import { PLAYER_COLORS } from '../../shared/players';
   import type { GameProps } from '../../shared/Session.svelte';
   import { STEP_DELAY_MS } from '../../shared/settings.svelte';
@@ -12,9 +14,8 @@
   import Board from './Board.svelte';
   import BoardPicker from './BoardPicker.svelte';
   import { OPPONENTS, STICKERS } from './opponents.svelte';
-  import PiecePicker from './PiecePicker.svelte';
   import { HELPERS, saveSettings, settings } from './settings.svelte';
-  import { boardByKey, piecesByKey, randomCaptureCharacter } from './themes';
+  import { boardByKey, randomCaptureCharacter } from './themes';
 
   // Checkers' screen: picking a piece and its path, hopping, captures, crowns.
   // Turns, the computer, undo, stickers and the result card come from Match.
@@ -241,7 +242,7 @@
     </section>
     <section>
       <h3>Pieces</h3>
-      <PiecePicker />
+      <PiecePicker {settings} save={saveSettings} />
     </section>
   {/snippet}
 </GameScreen>

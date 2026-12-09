@@ -20,7 +20,7 @@
   let picked = $derived(opponents[pickedStep]);
 </script>
 
-<div class="opponents">
+<div class="opponents" style="--count:{opponents.length}">
   {#each opponents as opponent, step (opponent.level)}
     <button class="opponent" class:picked={selected === opponent.level} onclick={() => onpick(opponent.level)}
       title="Level {step + 1}: {opponent.blurb}">
@@ -40,9 +40,10 @@
 {/if}
 
 <style>
+  /* Always one row: the tiles shrink rather than wrap. */
   .opponents {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 66px));
     gap: 5px;
     justify-content: center;
     padding-top: 6px;
@@ -52,8 +53,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 58px;
-    padding: 4px 2px 3px;
+    min-width: 0;
+    padding: 4px 1px 3px;
     font: inherit;
     font-weight: 800;
     border-radius: 16px;
@@ -77,6 +78,9 @@
   }
   .name {
     font-size: 12px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   small {
     font-size: 11px;

@@ -13,6 +13,12 @@ export const REACTIONS = {
   theyCapture: ['Gotcha! 😜', 'Hee hee! 🤭', 'Yoink! 😋'],
   youCrown: ['A king?! 😲', 'Uh oh... 😬'],
   theyCrown: ['King me! 👑😎', 'Bow down! 🤴'],
+  youBlock: ['Hey! I wanted that! 😤', 'Blocked?! 😲', 'Aww! 😩'],
+  theyBlock: ['Not so fast! 🛡️', 'Nope! 😎', 'Saw that! 🤓'],
+  youStuck: ['Hee hee! 🤭', 'Unlucky! 😜'],
+  theyStuck: ['Oh no! 😵', 'Aww! 😭', 'Not that number! 😩'],
+  youAllOpen: ['WOW! 😲', 'Every door?! 🤯'],
+  theyAllOpen: ['All open! 😎', 'Ta-da! 🥳'],
 };
 export type ReactionKind = keyof typeof REACTIONS;
 

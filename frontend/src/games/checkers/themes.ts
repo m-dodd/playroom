@@ -18,21 +18,6 @@ export const BOARDS: CheckersBoard[] = [
   { key: 'space', name: 'Outer Space', icon: '🚀', page: 'radial-gradient(circle at 30% 20%,#3a2f6e,#120d2a)', light: '#3b3470', dark: '#1a1440', rim: '#8f7cff' },
 ];
 
-export interface PieceSet {
-  key: string;
-  name: string;
-  /** null: plain discs in the players' colours; otherwise one emoji per player. */
-  faces: [string, string] | null;
-}
-
-export const PIECES: PieceSet[] = [
-  { key: 'discs', name: 'Discs', faces: null },
-  { key: 'pets', name: 'Pets', faces: ['🐶', '🐱'] },
-  { key: 'fruit', name: 'Fruit', faces: ['🫐', '🍓'] },
-  { key: 'sky', name: 'Sun & Moon', faces: ['🌞', '🌛'] },
-  { key: 'bugs', name: 'Bugs', faces: ['🐞', '🐝'] },
-];
-
 // Who grabs the captured pieces, picked to suit each board.
 export const CAPTURE_CHARACTERS: Record<string, { face: string; word: string; entry: 'run' | 'drop' | 'pop' | 'swoop' }[]> = {
   classic: [{ face: '🦖', word: 'CHOMP!', entry: 'run' }, { face: '🏴‍☠️', word: 'ARRR!', entry: 'swoop' }],
@@ -48,4 +33,3 @@ export function randomCaptureCharacter(boardKey: string) {
 }
 
 export const boardByKey = (key: string) => BOARDS.find((b) => b.key === key) ?? BOARDS[0];
-export const piecesByKey = (key: string) => PIECES.find((p) => p.key === key) ?? PIECES[0];

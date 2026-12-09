@@ -1,9 +1,9 @@
 <script lang="ts">
   import Menu from '../../shared/Menu.svelte';
+  import PiecePicker from '../../shared/PiecePicker.svelte';
   import type { HomeProps } from '../../shared/Session.svelte';
   import BoardPicker from './BoardPicker.svelte';
   import { OPPONENTS, STICKERS } from './opponents.svelte';
-  import PiecePicker from './PiecePicker.svelte';
   import { HELPERS, saveSettings, settings } from './settings.svelte';
   import { boardByKey } from './themes';
 
@@ -34,7 +34,7 @@
     </section>
     <section>
       <h2>Pick your pieces</h2>
-      <PiecePicker />
+      <PiecePicker {settings} save={saveSettings} />
     </section>
   {/snippet}
 

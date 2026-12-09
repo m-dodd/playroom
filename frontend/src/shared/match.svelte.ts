@@ -68,6 +68,12 @@ export interface MatchConfig<State extends BaseState, Move, Moved extends { stat
   onPosition?: (state: State) => void;
   /** It is a human's turn: a good moment to fetch helpers. */
   onHumanTurn?: (state: State) => void;
+  /**
+   * Can a move be taken back? A move that can't (a dice roll: undo would let a
+   * child roll again until the dice are kind) clears the undo history, whoever
+   * plays it. Every move can be undone if this is left out.
+   */
+  undoable?: (move: Move) => boolean;
   /** Game-specific stickers for a human winner (the "beat X" sticker is handled here). */
   endStickers?: (state: State, winner: Player) => string[];
   /** The browser's hold signal: menu open (from the session). */
@@ -170,6 +176,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
     if (!this.state) return;
     this.busy = true;
     this.hinted = null;
+    if (this.config.undoable && !this.config.undoable(move)) this.history = [];
     const mover = this.state.to_move;
     const moved = await this.config.api.move(this.state, move);
     const isCurrent = () => id === this.gameId;

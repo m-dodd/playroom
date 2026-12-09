@@ -24,11 +24,14 @@
       }
     | { id: number; kind: 'crown'; at: Point; color: string }
     | { id: number; kind: 'freeTurn'; chain: number; name: string; color: string }
-    | { id: number; kind: 'sticker'; sticker: Sticker };
+    | { id: number; kind: 'sticker'; sticker: Sticker }
+    // A big moment with its own words: "Four in a row!", "Blocked!", "All open!".
+    // Stars burst from `at` (or round the banner), in `faces` if given.
+    | { id: number; kind: 'cheer'; text: string; color: string; at?: Point; faces?: string[] };
 
   // Slow enough for a 5-year-old to watch the whole thing. Every animation below is
   // timed from these numbers (passed in as --ms), so CSS and the game never drift apart.
-  export const EFFECT_MS = { steal: 4800, freeTurn: 3800, sticker: 4200, crown: 3400 } as const;
+  export const EFFECT_MS = { steal: 4800, freeTurn: 3800, sticker: 4200, crown: 3400, cheer: 2800 } as const;
 
   /** One flying bit of a spray: where it ends up, how it spins, when it leaves. */
   interface Particle {
@@ -216,6 +219,13 @@
         <div class="banner jelly" style="--color:{effect.color}">
           Go again{effect.name ? `, ${effect.name}` : ''}!{effect.chain > 1 ? ` x${effect.chain} 🔥` : ''}
         </div>
+      {:else if effect.kind === 'cheer'}
+        {@const faces = effect.faces ?? ['⭐', '✨', '🎉', '🌟']}
+        {@const centre = effect.at ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.4 }}
+        {@render burst(centre, 0.08, 14, 180, faces)}
+        {@render burst({ x: window.innerWidth * 0.3, y: window.innerHeight * 0.3 }, 0.3, 10, 120, faces)}
+        {@render burst({ x: window.innerWidth * 0.7, y: window.innerHeight * 0.3 }, 0.45, 10, 120, faces)}
+        <div class="banner jelly cheer" style="--color:{effect.color}">{effect.text}</div>
       {:else if effect.kind === 'crown'}
         <!-- A crown spins down onto the new king, and sparkles ring out when it lands. -->
         <div class="crown" style="left:{effect.at.x}px;top:{effect.at.y}px">👑</div>
@@ -349,6 +359,10 @@
   }
   .banner.king {
     top: 12%;
+  }
+  .banner.cheer {
+    top: 20%;
+    font-size: 52px;
   }
   @keyframes crown-drop {
     from { transform: translateY(-60vh) rotate(-720deg) scale(2); }

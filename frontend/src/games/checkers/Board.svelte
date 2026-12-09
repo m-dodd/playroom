@@ -10,7 +10,8 @@
     };
   }
   import { PLAYER_COLORS } from '../../shared/players';
-  import type { CheckersBoard, PieceSet } from './themes';
+  import type { PieceSet } from '../../shared/pieces';
+  import type { CheckersBoard } from './themes';
 
   // Draws the 8x8 board. Knows nothing about the rules: the game screen says
   // which squares to light up, and hears about clicks through `onsquare`.

@@ -1,11 +1,17 @@
 <script lang="ts">
-  import { PLAYER_COLORS } from '../../shared/players';
-  import { settings, saveSettings } from './settings.svelte';
-  import { PIECES } from './themes';
+  import { PIECES } from './pieces';
+  import { PLAYER_COLORS } from './players';
+
+  // Pick a piece set; each game keeps its own choice in its settings.
+  interface Props {
+    settings: { pieces: string };
+    save: () => void;
+  }
+  let { settings, save }: Props = $props();
 
   function pick(key: string) {
     settings.pieces = key;
-    saveSettings();
+    save();
   }
 </script>
 

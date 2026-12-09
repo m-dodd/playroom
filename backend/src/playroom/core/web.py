@@ -99,10 +99,17 @@ def make_router(game: GameDefinition) -> APIRouter:
             raise HTTPException(400, str(error)) from error
         return {"move": game.move_to_json(player.choose(state))}
 
+    @cache
+    def hint_player():
+        """The game's own hint player, or a deep search."""
+        if game.hint_player is not None:
+            return game.hint_player()
+        return DeepSearchPlayer(game.rules, game.hint_seconds)
+
     @router.post("/hint")
     def hint(request: StateRequest) -> dict:
         state = read_state(request)
-        return {"move": game.move_to_json(DeepSearchPlayer(game.rules, game.hint_seconds).choose(state))}
+        return {"move": game.move_to_json(hint_player().choose(state))}
 
     @router.post("/helpers")
     def helpers(request: StateRequest) -> dict:

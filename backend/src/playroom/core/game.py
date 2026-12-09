@@ -26,9 +26,11 @@ DRAW = -1  # what `winner` returns for a tie
 
 
 class Rules[State: Hashable, Move](Protocol):
-    """A two-player game with no luck and no hidden information.
+    """A two-player game with no hidden information.
 
-    Players are 0 and 1. States must be immutable and hashable: search keeps
+    Players are 0 and 1. `apply` is deterministic, except in a game with dice
+    (Number Doors), where a roll is random; such a game can't use `Search`
+    and brings its own players. States must be immutable and hashable: search keeps
     a table of positions it has already scored.
     """
 
@@ -91,6 +93,9 @@ class GameDefinition[State, Move]:
             Must include "state": the new position as JSON.
         helpers: state -> hints for children (good moves, pieces in danger).
         hint_seconds: thinking time for the Hint button.
+        hint_player: builds the player behind the Hint button. By default a
+            deep search for `hint_seconds`; a game with dice, which search
+            can't plan through, brings its own.
     """
 
     key: str
@@ -105,6 +110,8 @@ class GameDefinition[State, Move]:
     describe_move: Callable[[State, Move], dict]
     helpers: Callable[[State], dict]
     hint_seconds: float = 0.6
+    hint_player: Callable[[], Any] | None = None
+    opening_plies: int = 2  # random moves before each ladder game; 0 where dice vary games already
 
     def level(self, key: str) -> Level:
         """Look up a level by key; ValueError if there is no such level."""

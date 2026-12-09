@@ -31,7 +31,7 @@ def match(args: tuple[str, str, str, int, int]) -> tuple[str, str, float]:
     players = {low: game.level(low).build(), high: game.level(high).build()}
     points = 0.0
     for _ in range(games // 2):
-        opening = _random_opening(game, plies=2)
+        opening = _random_opening(game, plies=game.opening_plies)
         for seats in ((high, low), (low, high)):  # same opening, both seats: fair
             result = _play_out(game, opening, seats, players)
             points += 0.5 if result in (DRAW, None) else 1.0 if seats[result] == high else 0.0

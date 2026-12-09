@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from playroom.core.game import GameDefinition
 from playroom.games.checkers.definition import GAME as CHECKERS
+from playroom.games.four_in_a_row.definition import GAME as FOUR_IN_A_ROW
+from playroom.games.number_doors.definition import GAME as NUMBER_DOORS
 from playroom.games.pockets.definition import GAME as POCKETS
 
-GAMES: dict[str, GameDefinition] = {game.key: game for game in (POCKETS, CHECKERS)}
+GAMES: dict[str, GameDefinition] = {
+    game.key: game for game in (POCKETS, CHECKERS, FOUR_IN_A_ROW, NUMBER_DOORS)
+}

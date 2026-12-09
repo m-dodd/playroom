@@ -196,7 +196,7 @@ export class Match<State extends BaseState, Move, Moved extends { state: State }
   private async computerTurn(id: number) {
     if (!this.state) return;
     this.busy = this.thinking = true;
-    const [move] = await Promise.all([this.config.api.computer(this.state, this.config.settings.level), this.sleep(900)]);
+    const [move] = await Promise.all([this.config.api.computer(this.state, this.config.settings.level), this.sleep(1100)]);
     this.thinking = false;
     if (id !== this.gameId) return;
     await this.play(move, id);

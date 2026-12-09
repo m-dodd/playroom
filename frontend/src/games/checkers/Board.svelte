@@ -1,5 +1,14 @@
 <script lang="ts">
-  import { scale } from 'svelte/transition';
+  import { backOut } from 'svelte/easing';
+
+  /** A piece arriving on a square drops in from above and bounces, like a hop landing. */
+  function hop(_node: Element, { duration = 360 }: { duration?: number } = {}) {
+    return {
+      duration,
+      easing: backOut,
+      css: (t: number) => `translate: 0 ${(1 - t) * -55}%; scale: ${0.7 + 0.3 * t} ${0.7 + 0.3 * t + (1 - t) * 0.25};`,
+    };
+  }
   import { PLAYER_COLORS } from '../../shared/players';
   import type { CheckersBoard, PieceSet } from './themes';
 
@@ -69,7 +78,7 @@
               class:lit={lit === square}
               class:fading={fading.has(square)}
               style="--color:{PLAYER_COLORS[owner(piece)]}"
-              in:scale={{ duration: 180, start: 0.6 }}
+              in:hop
             >
               {#if pieces.faces}<span class="face">{pieces.faces[owner(piece)]}</span>{/if}
               {#if Math.abs(piece) === 2}<span class="crown">👑</span>{/if}
@@ -184,6 +193,9 @@
   .piece.lit {
     transform: scale(1.15) translateY(-4px);
     box-shadow: 0 0 0 4px #fff, 0 10px 18px rgba(0, 0, 0, 0.4);
+  }
+  .piece.lit {
+    z-index: 2;
   }
   .piece.fading {
     opacity: 0.45;

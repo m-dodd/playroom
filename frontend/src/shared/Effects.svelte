@@ -28,7 +28,33 @@
 
   // Slow enough for a 5-year-old to watch the whole thing. Every animation below is
   // timed from these numbers (passed in as --ms), so CSS and the game never drift apart.
-  export const EFFECT_MS = { steal: 3600, freeTurn: 2600, sticker: 3000, crown: 2400 } as const;
+  export const EFFECT_MS = { steal: 4800, freeTurn: 3800, sticker: 4200, crown: 3400 } as const;
+
+  /** One flying bit of a spray: where it ends up, how it spins, when it leaves. */
+  interface Particle {
+    face: string;
+    dx: number;
+    dy: number;
+    spin: number;
+    lag: number;
+    size: number;
+  }
+
+  /** `count` bits flung out in a ring, `reach` pixels or so, a little ragged so it looks alive. */
+  function spray(count: number, reach: number, faces: string[]): Particle[] {
+    return Array.from({ length: count }, (_, i) => {
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+      const distance = reach * (0.6 + Math.random() * 0.6);
+      return {
+        face: faces[i % faces.length],
+        dx: Math.cos(angle) * distance,
+        dy: Math.sin(angle) * distance,
+        spin: (Math.random() - 0.5) * 720,
+        lag: Math.random() * 160,
+        size: 24 + Math.random() * 22,
+      };
+    });
+  }
 
   /**
    * A steal, as fractions of EFFECT_MS.steal. The character arrives at the
@@ -60,6 +86,19 @@
       })),
       { duration: EFFECT_MS.steal, fill: 'forwards' },
     );
+  }
+
+  /**
+   * Svelte action on the whole effect: every animation in it counts from the moment it
+   * appears. Left alone, an animation waits for the browser's next frame to start, and
+   * on a busy computer that can be most of a second behind the game's own timers (the
+   * rocks would vanish before the thief got there).
+   */
+  function startTogether(node: HTMLElement) {
+    queueMicrotask(() => {
+      const now = performance.now(); // the same clock as document.timeline
+      for (const animation of node.getAnimations({ subtree: true })) animation.startTime = now;
+    });
   }
 
   // Emoji animals mostly face left, so flip them when they travel right.
@@ -127,15 +166,30 @@
       { at: leave, x, y, flip },
       { at: (leave + bank) / 2, x: (x + store.x) / 2, y: Math.min(y, store.y) - 130, flip, turn: flip * -10 },
       { at: bank, x: store.x, y: store.y, flip },
-      { at: bank + 0.06, x: store.x, y: store.y - 30, flip, scale: 1.2 },
-      { at: 1, x: store.x, y: store.y + 20, flip, scale: 0, fade: 0 },
+      // A little victory dance on the store: hop, wiggle, hop and spin, then dive in.
+      { at: bank + 0.04, x: store.x, y: store.y - 50, flip, scale: 1.25, turn: -15 },
+      { at: bank + 0.08, x: store.x, y: store.y, flip, scale: 1.05, turn: 12 },
+      { at: bank + 0.13, x: store.x, y: store.y - 60, flip, scale: 1.3, turn: 360 },
+      { at: bank + 0.17, x: store.x, y: store.y, flip, scale: 1.1, turn: 360 },
+      { at: 1, x: store.x, y: store.y + 20, flip, scale: 0, fade: 0, turn: 360 },
     ];
   }
 </script>
 
+<!-- A ring of bits flung out from `at`, starting `start` of the way through the effect. -->
+{#snippet burst(at: Point, start: number, count: number, reach: number, faces: string[])}
+  <div class="spray" style="left:{at.x}px;top:{at.y}px;--start:calc(var(--ms) * {start})">
+    {#each spray(count, reach, faces) as bit, i (i)}
+      <span style="--dx:{bit.dx}px;--dy:{bit.dy}px;--spin:{bit.spin}deg;--lag:{bit.lag}ms;font-size:{bit.size}px"
+        >{bit.face}</span
+      >
+    {/each}
+  </div>
+{/snippet}
+
 {#if effect}
   {#key effect.id}
-    <div class="stage" aria-live="polite" style="--ms:{EFFECT_MS[effect.kind]}ms">
+    <div class="stage" aria-live="polite" style="--ms:{EFFECT_MS[effect.kind]}ms" use:startTogether>
       {#if effect.kind === 'steal'}
         <!-- The thief comes to the robbed pocket, chomps, and carries the rocks to its store. -->
         <div class="burst" style="--color:{effect.color};left:{effect.target.x}px;top:{effect.target.y - 46}px">
@@ -145,18 +199,31 @@
         <div class="bank" style="--color:{effect.color};left:{effect.store.x}px;top:{effect.store.y - 60}px">
           +{effect.rocks}
         </div>
+        <!-- Dust where the thief lands, a burst of stars at the chomp, another at the store. -->
+        {@render burst(effect.target, 0.28, 6, 70, ['💨'])}
+        {@render burst(effect.target, 0.4, 12, 150, ['⭐', '✨', '💥', '🌟'])}
+        {@render burst(effect.store, 0.8, 10, 120, ['✨', '⭐', '🎉'])}
         <div class="thief" use:stealTrip={effect}>{effect.face}</div>
       {:else if effect.kind === 'freeTurn'}
         <div class="rocket">🚀</div>
-        <div class="trail">✨ ⭐ ✨</div>
-        <div class="banner" style="--color:{effect.color}">
+        {#each [0, 1, 2, 3, 4] as k (k)}
+          <div class="trail" style="--lag:{0.12 + k * 0.1}s">{k % 2 ? '⭐' : '✨'}</div>
+        {/each}
+        <!-- Fireworks pop as the rocket climbs past. -->
+        {@render burst({ x: window.innerWidth * 0.25, y: window.innerHeight * 0.22 }, 0.4, 12, 130, ['💫', '✨', '⭐'])}
+        {@render burst({ x: window.innerWidth * 0.75, y: window.innerHeight * 0.18 }, 0.55, 12, 130, ['🌟', '✨', '💖'])}
+        {@render burst({ x: window.innerWidth * 0.5, y: window.innerHeight * 0.12 }, 0.7, 14, 160, ['💫', '⭐', '✨', '🎉'])}
+        <div class="banner jelly" style="--color:{effect.color}">
           Go again{effect.name ? `, ${effect.name}` : ''}!{effect.chain > 1 ? ` x${effect.chain} 🔥` : ''}
         </div>
       {:else if effect.kind === 'crown'}
-        <!-- A crown drops onto the new king. -->
+        <!-- A crown spins down onto the new king, and sparkles ring out when it lands. -->
         <div class="crown" style="left:{effect.at.x}px;top:{effect.at.y}px">👑</div>
-        <div class="banner king" style="--color:{effect.color}">King me! 👑</div>
+        {@render burst(effect.at, 0.42, 14, 140, ['✨', '⭐', '💛', '🌟'])}
+        <div class="banner king jelly" style="--color:{effect.color}">King me! 👑</div>
       {:else}
+        <div class="rays" aria-hidden="true"></div>
+        {@render burst({ x: window.innerWidth / 2, y: window.innerHeight * 0.38 }, 0.12, 16, 260, ['⭐', '✨', '🎉', '🌟', '💖'])}
         <div class="sticker-card">
           <div class="sticker-title">New sticker!</div>
           <div class="sticker-face">{effect.sticker.face}</div>
@@ -210,6 +277,7 @@
     letter-spacing: 2px;
     white-space: nowrap;
     transform: rotate(-6deg);
+    animation: wobble-word 0.5s calc(var(--ms) * 0.3 + 0.4s) ease-in-out 3;
   }
   .amount {
     font-size: 30px;
@@ -237,17 +305,21 @@
     position: absolute;
     left: 50%;
     bottom: -160px;
-    font-size: 130px;
+    font-size: 140px;
     translate: -50% 0;
-    animation: launch calc(var(--ms) * 0.9) ease-in forwards;
+    filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.3));
+    animation: launch calc(var(--ms) * 0.85) ease-in forwards;
   }
+  /* Stars that follow the rocket's zigzag a beat behind it, fading as they go. */
   .trail {
     position: absolute;
     left: 50%;
-    bottom: 0;
+    bottom: -60px;
     translate: -50% 0;
-    font-size: 40px;
-    animation: launch calc(var(--ms) * 0.9) 0.15s ease-in forwards;
+    font-size: 44px;
+    animation:
+      launch calc(var(--ms) * 0.85) var(--lag) ease-in forwards,
+      twinkle 0.3s var(--lag) ease-in-out infinite alternate;
   }
   .banner {
     position: absolute;
@@ -269,15 +341,21 @@
   .crown {
     position: absolute;
     translate: -50% -75%;
-    font-size: 80px;
+    font-size: 90px;
     filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35));
-    animation: crown-drop calc(var(--ms) * 0.45) cubic-bezier(0.3, 1.4, 0.6, 1) both;
+    animation:
+      crown-drop calc(var(--ms) * 0.42) cubic-bezier(0.3, 1.4, 0.6, 1) both,
+      crown-shine 0.6s calc(var(--ms) * 0.42) ease-in-out 3;
   }
   .banner.king {
     top: 12%;
   }
   @keyframes crown-drop {
-    from { transform: translateY(-60vh) rotate(-30deg) scale(1.6); }
+    from { transform: translateY(-60vh) rotate(-720deg) scale(2); }
+    70% { transform: translateY(0) rotate(10deg) scale(1.2); }
+  }
+  @keyframes crown-shine {
+    50% { transform: scale(1.25) rotate(-8deg); filter: drop-shadow(0 0 18px #ffe14d); }
   }
 
   /* Sticker */
@@ -300,8 +378,25 @@
     color: #ff4f9a;
   }
   .sticker-face {
-    font-size: 110px;
-    animation: spin-in 1.1s ease-out;
+    font-size: 120px;
+    animation:
+      spin-in 1.3s ease-out,
+      happy-bounce 0.7s 1.3s ease-in-out infinite;
+  }
+  /* Sunbeams turning slowly behind the new sticker. */
+  .rays {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    width: 150vmax;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: repeating-conic-gradient(rgba(255, 225, 77, 0.35) 0 10deg, transparent 10deg 20deg);
+    mask-image: radial-gradient(circle, #000 10%, transparent 55%);
+    animation:
+      pop-in 0.5s both,
+      turn calc(var(--ms) * 1.5) linear forwards,
+      fade-out 0.4s calc(var(--ms) - 0.45s) forwards;
   }
   .sticker-name {
     font-size: 30px;
@@ -309,9 +404,63 @@
     color: #3d2a5c;
   }
 
+  /* Up in a zigzag, tipping into each turn. */
   @keyframes launch {
-    0% { transform: translateY(0) rotate(-45deg); }
-    100% { transform: translateY(-130vh) rotate(-45deg); }
+    0% { transform: translate(0, 0) rotate(-45deg); }
+    25% { transform: translate(-80px, -32vh) rotate(-70deg); }
+    50% { transform: translate(80px, -66vh) rotate(-20deg); }
+    75% { transform: translate(-50px, -98vh) rotate(-65deg); }
+    100% { transform: translate(0, -135vh) rotate(-45deg); }
+  }
+  @keyframes twinkle {
+    to { opacity: 0.4; scale: 0.7; }
+  }
+  @keyframes wobble-word {
+    0%, 100% { transform: rotate(-6deg) scale(1); }
+    50% { transform: rotate(6deg) scale(1.15); }
+  }
+  /* Banners squish and stretch like jelly after they pop in. */
+  .jelly {
+    animation:
+      pop-in 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) both,
+      jelly 0.8s 0.45s ease-in-out 2,
+      fade-out 0.4s calc(var(--ms) - 0.45s) forwards;
+  }
+  @keyframes jelly {
+    25% { scale: 1.15 0.88; }
+    50% { scale: 0.92 1.1; }
+    75% { scale: 1.06 0.96; }
+  }
+  @keyframes happy-bounce {
+    0%, 100% { translate: 0 0; rotate: 0deg; }
+    25% { rotate: -8deg; }
+    50% { translate: 0 -16px; }
+    75% { rotate: 8deg; }
+  }
+  @keyframes turn {
+    to { rotate: 180deg; }
+  }
+
+  /* A burst of bits flung out from one point. */
+  .spray {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  .spray span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    animation: fling 1.3s calc(var(--start) + var(--lag)) cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+  }
+  @keyframes fling {
+    0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+    70% { opacity: 1; }
+    100% {
+      transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 30px)) scale(1.1) rotate(var(--spin));
+      opacity: 0;
+    }
   }
   @keyframes pop-in {
     from { transform: scale(0.2); opacity: 0; }

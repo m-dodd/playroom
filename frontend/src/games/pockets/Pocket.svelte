@@ -1,5 +1,6 @@
 <script lang="ts">
   import { scale } from 'svelte/transition';
+  import { backOut } from 'svelte/easing';
   import type { BoardTheme, RockSet } from './themes';
 
   interface Props {
@@ -97,7 +98,7 @@
 >
   <div class="hole" class:owned={!!ownerColor}>
     {#each rocks as k (k)}
-      <span class="rock {rockSet.style}" style={rockStyle(k)} in:scale={{ duration: 220, start: 1.8 }}>
+      <span class="rock {rockSet.style}" style={rockStyle(k)} in:scale={{ duration: 340, start: 2, easing: backOut }}>
         {#if rockSet.style === 'emoji'}{rockSet.colors[hash(index * 97 + k * 13) % rockSet.colors.length]}{/if}
       </span>
     {/each}
@@ -179,6 +180,7 @@
   .lit .hole,
   .store .lit .hole {
     box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.45), 0 0 0 4px #fff, 0 0 26px #fff;
+    animation: plop 0.4s ease-out;
   }
   .last .hole::after {
     content: '';
@@ -270,7 +272,7 @@
     top: 50%;
     font-size: 22px;
     pointer-events: none;
-    animation: burst 0.8s ease-out forwards;
+    animation: burst 1.1s ease-out forwards;
     z-index: 3;
   }
 
@@ -301,6 +303,11 @@
   @keyframes wiggle {
     0%, 100% { transform: rotate(-4deg) scale(1.05); }
     50% { transform: rotate(4deg) scale(1.08); }
+  }
+  /* A pocket gives a little squish as a rock lands in it. */
+  @keyframes plop {
+    30% { transform: scale(1.14, 0.9); }
+    60% { transform: scale(0.95, 1.06); }
   }
   @keyframes bob {
     0%, 100% { translate: 0 0; }

@@ -3,7 +3,7 @@
 export type Speed = 'slow' | 'normal' | 'fast';
 
 /** Milliseconds between animation steps (one rock dropped, one hop of a jump). */
-export const STEP_DELAY_MS: Record<Speed, number> = { slow: 400, normal: 240, fast: 120 };
+export const STEP_DELAY_MS: Record<Speed, number> = { slow: 520, normal: 300, fast: 150 };
 
 /**
  * A reactive settings object saved in localStorage under `storageKey`.

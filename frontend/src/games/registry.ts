@@ -23,6 +23,9 @@ import { OPPONENTS as FOUR_OPPONENTS, STICKERS as FOUR_STICKERS } from './four/o
 import PocketsGame from './pockets/Game.svelte';
 import PocketsHome from './pockets/Home.svelte';
 import { OPPONENTS as POCKETS_OPPONENTS, STICKERS as POCKETS_STICKERS } from './pockets/opponents.svelte';
+import SaltwindGame from './saltwind/Game.svelte';
+import SaltwindHome from './saltwind/Home.svelte';
+import { OPPONENTS as SALTWIND_OPPONENTS, STICKERS as SALTWIND_STICKERS } from './saltwind/opponents.svelte';
 
 export interface ShelfGame {
   key: string; // same as the backend's GameDefinition.key
@@ -102,5 +105,16 @@ export const GAMES: ShelfGame[] = [
     Game: FoxGame,
     opponents: FOX_OPPONENTS,
     stickers: FOX_STICKERS,
+  },
+  {
+    key: 'saltwind',
+    title: 'Saltwind',
+    icon: '🏝️',
+    blurb: 'Settle an island. Trade, build and race to 10 points! (for grown-ups)',
+    color: '#5ec4e6',
+    Home: SaltwindHome,
+    Game: SaltwindGame,
+    opponents: SALTWIND_OPPONENTS,
+    stickers: SALTWIND_STICKERS,
   },
 ];

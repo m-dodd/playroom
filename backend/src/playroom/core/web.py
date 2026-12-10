@@ -86,7 +86,7 @@ def make_router(game: GameDefinition) -> APIRouter:
             chosen = game.move_from_json(request.move)
         except (TypeError, ValueError) as error:
             raise HTTPException(400, f"Bad move: {error}") from error
-        if chosen not in game.rules.legal_moves(state):
+        if not game.allows(state, chosen):
             raise HTTPException(400, "That move isn't allowed right now.")
         return game.describe_move(state, chosen)
 

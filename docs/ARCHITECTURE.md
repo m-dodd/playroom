@@ -19,6 +19,8 @@ backend/src/playroom/          Python (FastAPI). Knows the rules and plays the c
     number_doors/              rules with dice, chance-counting players, definition
     number_pairs/              memory game: number-fact decks, memory players, definition
     fox_and_geese/             one fox, 13 geese: rules (bitmasks), rule players, definition
+
+    saltwind/                  island board, rules for 3-4 seats, rule-based players, its own ladder
   server.py                    one web server for all games; serves the built frontend
   ladder.py                    playroom-ladder: do the levels really get harder?
 
@@ -39,6 +41,7 @@ frontend/src/                  Svelte 5. Draws the games and runs the turns.
   games/checkers/              Board, themes, settings, opponents, Game, Home
   games/four/                  Board, themes, settings, opponents, Game, Home
   games/doors/                 Board, Die, themes, settings, opponents, Game, Home
+  games/saltwind/              Board (SVG island), Table (its own turn loop), Seats, Cards, TradeSheet, Game, Home
 ```
 
 ## The one idea: a contract
@@ -76,6 +79,18 @@ they have seen, which the position records (`last_seen`: the flip when each card
 was last face up). That is also how the animals differ: each remembers the last
 N flips. Search would peek at every card, so this game has its own players, and
 no undo (taking back a card you have seen would be cheating).
+
+Saltwind bends it further. It has up to four seats, hidden cards, and many
+small moves a turn (roll, build, trade, end), so:
+
+- `winner` and `to_move` are seat numbers 0-3, and `to_move` moves round the
+  table mid-turn (throwing cards away after a 7, answering a trade offer).
+- A trade offer can be any cards for any cards: too many moves to list. The
+  definition passes `is_legal`, and the server checks a human's move with it
+  (`GameDefinition.allows`) instead of looking it up in `legal_moves`.
+- Its screen runs its own turn loop (`games/saltwind/table.svelte.ts`) in place
+  of the two-seat `Match`, and reuses the shared menu (`soloOnly`), settings,
+  rules pop-up, result card, stickers and stats.
 
 ## One move, start to finish
 

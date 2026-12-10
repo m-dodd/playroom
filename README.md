@@ -12,6 +12,7 @@ effects and a sticker book.
 | 🚪 **Number Doors** | A dice game for adding up: roll two dice, open doors that add up to the roll, lowest total of closed doors wins. |
 | 🔢 **Number Pairs** | A memory game with number facts: turn over two cards, keep a sum and its answer (3 + 4 and 7). Most pairs wins. |
 | 🦊 **Fox and Geese** | One fox against thirteen geese. The geese try to trap the fox; the fox tries to catch them, or hold out until sunset. |
+| 🏝️ **Saltwind** | For grown-ups: settle an island against 2 or 3 computer players. Roll for resources, build trails, villages and towns, trade, and race to 10 points. |
 
 ## Play
 
@@ -223,6 +224,55 @@ where the fox can land and ⚠️ on geese in danger; **ways out** counts how ma
 ways the fox can still go (red at 1); **last move**; **turn banner**; **fun
 effects**.
 
+## Saltwind 🏝️
+
+A longer strategy game, for grown-ups (or a grown-up and a helper): you
+against two or three computer players, all at the level you pick. A game
+takes about 30-45 minutes.
+
+- **The island**: 19 tiles. Pine woods make timber 🌲, clay banks clay 🧱,
+  fishing coves fish 🐟, grain terraces grain 🌾, sea cliffs stone 🪨; the
+  lagoon 🐚 makes nothing. "Wild coast" deals a new coastline every game.
+- **Start**: everyone places a village and a trail, round the table and back.
+  The second village pays one card for each tile beside it.
+- **A turn**: roll two dice; every tile with that number pays its card to each
+  village on its corners (two to a town). Then build, buy, trade and play a
+  chart, in any order, and end the turn.
+- **Costs**: trail 🌲🧱; village 🌲🧱🐟🌾 (1 point, on your trail, never next to
+  another building); town 🌾🌾🪨🪨🪨 (2 points, upgrades a village); chart
+  🐟🌾🪨.
+- **A 7 brings the storm**: anyone holding more than 7 cards throws half away;
+  the roller moves the storm onto a tile (it stops paying) and steals a card
+  from someone beside it.
+- **Charts**: captain ⚓ (move the storm, steal), trailblazer 🥾 (two free
+  trails), bounty 🎁 (two cards from the bank), embargo 🚫 (everyone hands over
+  one resource), treasure 💎 (a secret point). One a turn, not the turn you
+  buy it.
+- **Trading**: the bank swaps 4 for 1, a harbor 3 for 1 or 2 for 1. Offer any
+  cards to the table: each player says yes or no, and you pick a partner.
+- **Awards**: longest trail (5+) and grand fleet (3+ captains), 2 points each.
+  First to 10 points on their own turn wins.
+
+Helpers: **best spots** stars the three best open corners; **dots** under each
+number (more dots, rolled more often); **odds** on each tile; **turn banner**;
+**fun effects**. Hint plays Dragon's move. Undo takes back a build or a bank
+trade, never a roll, a chart or a trade with someone else.
+
+The computer players are rules, not search: dice, hidden cards and three
+rivals are too much to look ahead through. One player with skills switched
+on level by level (`games/saltwind/players.py`): Chick settles anywhere,
+wastes half its turns and never trades; Turtle trades with the bank; Kitty
+plays its charts; Puppy aims the storm at the leader; Fox trades with the
+table and won't feed the leader; Owl saves for the nearest build and chases
+the longest trail; Lion never slips. Each level is measured at a table with
+three of the level below (`uv run --project backend saltwind-ladder`).
+A level no better than the others wins a quarter of the games (0.25).
+Measured 2026-12-09: Bunny 0.34, Turtle 0.72, Kitty 0.49, Puppy 0.38, Fox
+0.46, Owl 0.38, Lion 0.27, Dragon 0.24. Trading with the bank is the biggest
+single skill. At the top the rules run out: Owl, Lion and Dragon play nearly
+alike. A stronger Dragon needs a learned judge of positions, as Pockets has
+(a good next project).
+
 ## Learn how it works
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the suite fits together,
@@ -245,6 +295,8 @@ frontend/   Svelte 5 + Vite: src/shared = shared screens and turn logic;
 - Frontend with hot reload: `cd frontend; npm run dev` (proxies `/api` to 8765)
 - Check the levels really get harder: `uv run --project backend playroom-ladder checkers`
   (or `pockets`; `--all` plays every pairing)
+- Saltwind's ladder (four seats, so its own script):
+  `uv run --project backend saltwind-ladder --games 600`
 - Retrain the Pockets net: `uv run --project backend pockets-train --games 30000`
   (about 15 minutes; writes `backend/src/playroom/games/pockets/weights/`)
 - Tests and lint: `cd backend; uv run pytest; uv run ruff check .`

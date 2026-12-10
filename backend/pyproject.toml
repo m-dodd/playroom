@@ -14,6 +14,7 @@ dependencies = [
 playroom = "playroom.server:main"
 playroom-ladder = "playroom.ladder:main"
 pockets-train = "playroom.games.pockets.train:main"
+saltwind-ladder = "playroom.games.saltwind.ladder:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]

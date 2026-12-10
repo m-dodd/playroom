@@ -113,6 +113,15 @@ class GameDefinition[State, Move]:
     hint_seconds: float = 0.6
     hint_player: Callable[[], Any] | None = None
     opening_plies: int = 2  # random moves before each ladder game; 0 where dice vary games already
+    # Checks a human's move. By default "is it in legal_moves?"; a game whose moves
+    # can't all be listed (Saltwind's trade offers: any cards for any cards) brings its own.
+    is_legal: Callable[[State, Move], bool] | None = None
+
+    def allows(self, state: State, move: Move) -> bool:
+        """May the player to move play `move` here?"""
+        if self.is_legal is not None:
+            return self.is_legal(state, move)
+        return move in self.rules.legal_moves(state)
 
     def level(self, key: str) -> Level:
         """Look up a level by key; ValueError if there is no such level."""

@@ -33,8 +33,14 @@ from playroom.games.saltwind.rules import (
     village_spots,
 )
 
-# Weakest first. Measured with `uv run saltwind-ladder` (see ladder.py): each level
-# seated with three of the level below; a fair share would be 0.25.
+# Weakest first. Measured 2026-12-09 with `uv run saltwind-ladder --games 600`: each
+# level's win share at a table with three of the level below (0.25 = no better;
+# 600 games give about +-0.035):
+#   bunny 0.34, turtle 0.72, kitty 0.49, puppy 0.38, fox 0.46, owl 0.38,
+#   lion 0.27, dragon 0.24 (dragon: 600 games of the A/B in the README).
+# Trading with the bank is the biggest single skill (turtle). The rules run out
+# at the top: Owl, Lion and Dragon play nearly alike. A stronger Dragon needs
+# look-ahead or a learned value of positions, as Pockets has.
 LEVELS = [
     Level(key, _how, lambda key=key: IslandPlayer(SKILLS[key]))
     for key, _how in (
@@ -46,7 +52,7 @@ LEVELS = [
         ("fox", "trades with other players, carefully"),
         ("owl", "saves for the nearest build; chases the longest trail"),
         ("lion", "best spots, never wastes a turn"),
-        ("dragon", "all of that, and trades harder"),
+        ("dragon", "Lion, plus keeps its hand small and makes two offers a turn"),
     )
 ]
 

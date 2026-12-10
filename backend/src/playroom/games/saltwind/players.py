@@ -14,7 +14,7 @@ The weaker levels miss spots, waste turns, and skip the clever parts.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from playroom.games.saltwind.board import ANY, LAGOON, PIPS, RESOURCES
 from playroom.games.saltwind.rules import (
@@ -24,6 +24,7 @@ from playroom.games.saltwind.rules import (
     DISCARD,
     FLEET_MIN,
     FREE_TRAILS,
+    HAND_LIMIT,
     MAIN,
     PARTNER,
     ROLL,
@@ -77,6 +78,7 @@ class Skill:
     offers: int = 1  # trade offers to the other players per turn
     careful_answers: bool = True  # only takes trades that help it, never helps the leader
     plans: bool = True  # chooses its goal by what's nearest; chases the longest trail
+    hand_care: bool = False  # ends its turn holding 7 cards or fewer, so a 7 can't halve its hand
 
 
 class IslandPlayer:
@@ -174,11 +176,25 @@ class IslandPlayer:
             self._buy_chart,
             self._trade_with_bank,
             self._offer_trade,
+            self._shed_cards,
         ):
             move = choice(state, moves)
             if move is not None:
                 return move
         return ("end",)
+
+    def _shed_cards(self, state: State, moves: list[Move]) -> Move | None:
+        """Over 7 cards at the end of a turn: turn some into a chart, or trade 4 into 1."""
+        hand = state.hands[state.current]
+        if not self.skill.hand_care or sum(hand) <= HAND_LIMIT:
+            return None
+        if ("buy",) in moves:
+            return ("buy",)
+        trades = [m for m in moves if m[0] == "bank"]
+        if not trades:
+            return None
+        needs = self._my_needs(state, state.current)
+        return max(trades, key=lambda m: (hand[m[1]], needs[m[2]], RESOURCE_WEIGHT[m[2]]))
 
     def _slip(self, moves: list[Move]) -> Move:
         """A beginner's turn: build something at random, or just stop."""
@@ -233,8 +249,6 @@ class IslandPlayer:
 
     def _trail_growth(self, state: State, player: int, edge: int) -> int:
         """How long the longest trail would be with this side added."""
-        from dataclasses import replace
-
         trail = state.trail[:edge] + (player,) + state.trail[edge + 1 :]
         return longest_trail(replace(state, trail=trail), player)
 
@@ -258,10 +272,13 @@ class IslandPlayer:
         if towns(state, player) < TOWN_PIECES and town_spots(state, player):
             options.append("town")
         # Nowhere to build a village: head for one (a trail is cheap, so it competes with a town).
-        needs_road = "village" not in options and villages(state, player) < VILLAGE_PIECES
-        if needs_road and trails(state, player) < TRAIL_PIECES:
-            if any(self._trail_promise(state, player, e) > 0 for e in trail_spots(state, player)):
-                options.append("trail")
+        needs_road = (
+            "village" not in options
+            and villages(state, player) < VILLAGE_PIECES
+            and trails(state, player) < TRAIL_PIECES
+        )
+        if needs_road and any(self._trail_promise(state, player, e) > 0 for e in trail_spots(state, player)):
+            options.append("trail")
         if not options:
             return "chart"
         if not self.skill.plans:
@@ -493,5 +510,5 @@ SKILLS = {
     "fox": Skill(spot_noise=1, slip=0.05, plans=False),
     "owl": Skill(spot_noise=0.5, slip=0.02),
     "lion": Skill(spot_noise=0.2),
-    "dragon": Skill(offers=2),
+    "dragon": Skill(offers=2, hand_care=True),
 }

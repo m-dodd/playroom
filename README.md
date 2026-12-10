@@ -206,6 +206,12 @@ plays its charts; Puppy aims the storm at the leader; Fox trades with the
 table and won't feed the leader; Owl saves for the nearest build and chases
 the longest trail; Lion never slips. Each level is measured at a table with
 three of the level below (`uv run --project backend saltwind-ladder`).
+A level no better than the others wins a quarter of the games (0.25).
+Measured 2026-12-09: Bunny 0.34, Turtle 0.72, Kitty 0.49, Puppy 0.38, Fox
+0.46, Owl 0.38, Lion 0.27, Dragon 0.24. Trading with the bank is the biggest
+single skill. At the top the rules run out: Owl, Lion and Dragon play nearly
+alike. A stronger Dragon needs a learned judge of positions, as Pockets has
+(a good next project).
 
 ## Learn how it works
 

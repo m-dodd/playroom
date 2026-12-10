@@ -42,10 +42,11 @@
     look?: Snippet; // <section>s: boards, pieces...
     options?: Snippet; // extra <label>s in the options box
     Rules: Component; // the game's Rules.svelte: <li>s for "How to play"
+    soloOnly?: boolean; // a game only played against the computer: no 1/2 player choice
   }
   let {
     game, title, background, settings, save, opponents, helpers, book, look, options, Rules,
-    onplay, pausedGame, onresume, onshelf,
+    soloOnly = false, onplay, pausedGame, onresume, onshelf,
   }: Props = $props();
 
   let showRules = $state(false);
@@ -147,10 +148,12 @@
       <section>
         <div class="heading-row">
           <h2>Who's playing?</h2>
+          {#if !soloOnly}
           <span class="segmented">
             <button class:picked={settings.players === 1} onclick={() => choose('players', 1)}>🙂🤖 1 Player</button>
             <button class:picked={settings.players === 2} onclick={() => choose('players', 2)}>🙂😎 2 Players</button>
           </span>
+          {/if}
         </div>
         {#if settings.players === 2}<h3 style="--seat:{PLAYER_COLORS[0]}">Player 1</h3>{/if}
         <SeatPicker seat={0} />

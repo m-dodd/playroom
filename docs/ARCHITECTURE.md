@@ -17,6 +17,7 @@ backend/src/playroom/          Python (FastAPI). Knows the rules and plays the c
     checkers/                  rules, rule players, definition
     four_in_a_row/             rules (bitboards), rule players, definition
     number_doors/              rules with dice, chance-counting players, definition
+    saltwind/                  island board, rules for 3-4 seats, rule-based players, its own ladder
   server.py                    one web server for all games; serves the built frontend
   ladder.py                    playroom-ladder: do the levels really get harder?
 
@@ -37,6 +38,7 @@ frontend/src/                  Svelte 5. Draws the games and runs the turns.
   games/checkers/              Board, themes, settings, opponents, Game, Home
   games/four/                  Board, themes, settings, opponents, Game, Home
   games/doors/                 Board, Die, themes, settings, opponents, Game, Home
+  games/saltwind/              Board (SVG island), Table (its own turn loop), Seats, Cards, TradeSheet, Game, Home
 ```
 
 ## The one idea: a contract
@@ -66,6 +68,18 @@ search players. It brings its own players, which work out the chances exactly
 (9 doors are open or closed only 512 ways), and its own Hint player
 (`GameDefinition.hint_player`). The screen marks rolls as moves undo can't take
 back (`MatchConfig.undoable`), so a child can't roll again until the dice are kind.
+
+Saltwind bends it further. It has up to four seats, hidden cards, and many
+small moves a turn (roll, build, trade, end), so:
+
+- `winner` and `to_move` are seat numbers 0-3, and `to_move` moves round the
+  table mid-turn (throwing cards away after a 7, answering a trade offer).
+- A trade offer can be any cards for any cards: too many moves to list. The
+  definition passes `is_legal`, and the server checks a human's move with it
+  (`GameDefinition.allows`) instead of looking it up in `legal_moves`.
+- Its screen runs its own turn loop (`games/saltwind/table.svelte.ts`) in place
+  of the two-seat `Match`, and reuses the shared menu (`soloOnly`), settings,
+  rules pop-up, result card, stickers and stats.
 
 ## One move, start to finish
 

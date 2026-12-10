@@ -12,6 +12,9 @@ import DoorsGame from './doors/Game.svelte';
 import DoorsHome from './doors/Home.svelte';
 import { OPPONENTS as DOORS_OPPONENTS, STICKERS as DOORS_STICKERS } from './doors/opponents.svelte';
 import FourGame from './four/Game.svelte';
+import FoxGame from './fox/Game.svelte';
+import FoxHome from './fox/Home.svelte';
+import { OPPONENTS as FOX_OPPONENTS, STICKERS as FOX_STICKERS } from './fox/opponents.svelte';
 import PairsGame from './pairs/Game.svelte';
 import PairsHome from './pairs/Home.svelte';
 import { OPPONENTS as PAIRS_OPPONENTS, STICKERS as PAIRS_STICKERS } from './pairs/opponents.svelte';
@@ -81,12 +84,23 @@ export const GAMES: ShelfGame[] = [
   {
     key: 'pairs',
     title: 'Number Pairs',
-    icon: '🃏',
+    icon: '🔢',
     blurb: 'Turn over two cards. Find a sum and its answer!',
     color: '#c9a7ff',
     Home: PairsHome,
     Game: PairsGame,
     opponents: PAIRS_OPPONENTS,
     stickers: PAIRS_STICKERS,
+  },
+  {
+    key: 'fox',
+    title: 'Fox and Geese',
+    icon: '🦊',
+    blurb: 'One fox, thirteen geese. Catch them, or trap the fox!',
+    color: '#ffa86b',
+    Home: FoxHome,
+    Game: FoxGame,
+    opponents: FOX_OPPONENTS,
+    stickers: FOX_STICKERS,
   },
 ];

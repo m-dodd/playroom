@@ -26,11 +26,12 @@ DRAW = -1  # what `winner` returns for a tie
 
 
 class Rules[State: Hashable, Move](Protocol):
-    """A two-player game with no hidden information.
+    """A two-player game.
 
     Players are 0 and 1. `apply` is deterministic, except in a game with dice
-    (Number Doors), where a roll is random; such a game can't use `Search`
-    and brings its own players. States must be immutable and hashable: search keeps
+    (Number Doors), where a roll is random. Search assumes both players see
+    everything and nothing is left to chance; a game with dice or hidden cards
+    (Number Pairs) can't use it and brings its own players. States must be immutable and hashable: search keeps
     a table of positions it has already scored.
     """
 

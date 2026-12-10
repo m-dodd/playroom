@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from playroom.core.game import GameDefinition, Level
-from playroom.core.players import DeepSearchPlayer, RandomPlayer, SearchPlayer, SloppyPlayer
-from playroom.games.fox_and_geese.players import RulePlayer
+from playroom.core.players import DeepSearchPlayer, Player, RandomPlayer, SearchPlayer, SloppyPlayer
+from playroom.games.fox_and_geese.players import RulePlayer, SidePlayer
 from playroom.games.fox_and_geese.rules import (
     CATCH_TO_WIN,
     POINTS,
@@ -24,26 +24,48 @@ from playroom.games.fox_and_geese.rules import (
 )
 
 
-def _careful(mistake_rate: float) -> SloppyPlayer:
-    """The careful rule player, random `mistake_rate` of the time."""
-    return SloppyPlayer(RULES, RulePlayer(careful=True), mistake_rate)
+def _sides(fox: Player, geese: Player) -> SidePlayer:
+    """A level that plays the fox one way and the geese another."""
+    return SidePlayer(fox, geese)
+
+
+def _search(depth: int, mistake_rate: float = 0.0) -> Player:
+    """Search `depth` moves ahead, playing a random move `mistake_rate` of the time."""
+    player = SearchPlayer(RULES, depth)
+    return SloppyPlayer(RULES, player, mistake_rate) if mistake_rate else player
 
 
 # Weakest first. Measured with `playroom-ladder fox`, seats swapped (so every
-# level plays the fox and the geese equally often).
+# level plays the fox and the geese equally often): bunny 0.70, turtle 0.59,
+# kitty 0.65, puppy 0.66, fox 0.79, owl 0.66, lion 0.64; dragon 0.47.
+# Weak geese lose to any fox, even a random one, so each level plays its geese
+# a step better than its fox and the ladder climbs through the geese. Geese only
+# get better at even depths (2, 4, 6): at odd depths the fox gets the last word.
+# The top is flat: deep search for 2 s is no better than 1 s (0.47), nor 0.5 s
+# (0.47), nor searching even depths only (0.53). It plays as well as `score`
+# can judge a position; a better Dragon needs a better judge (a learned value
+# net, as in Pockets).
 LEVELS = [
     Level("chick", "any move", lambda: RandomPlayer(RULES)),
-    Level("bunny", "fox always jumps; geese march down", lambda: RulePlayer(careful=False)),
-    Level("turtle", "careful rules, 35% random moves", lambda: _careful(0.35)),
-    Level("kitty", "careful rules, 15% random moves", lambda: _careful(0.15)),
     Level(
-        "puppy",
-        "careful rules: fox keeps room to run, geese never leave a goose to be jumped",
-        lambda: _careful(0.0),
+        "bunny",
+        "fox: any move; geese: look 2 moves ahead, 25% random moves",
+        lambda: _sides(RandomPlayer(RULES), _search(2, 0.25)),
     ),
-    Level("fox", "search, 2 moves ahead", lambda: SearchPlayer(RULES, 2)),
-    Level("owl", "search, 4 moves ahead", lambda: SearchPlayer(RULES, 4)),
-    Level("lion", "search, 6 moves ahead", lambda: SearchPlayer(RULES, 6)),
+    Level(
+        "turtle",
+        "fox keeps room to run; geese look 2 moves ahead",
+        lambda: _sides(RulePlayer(careful=True), _search(2)),
+    ),
+    Level(
+        "kitty",
+        "fox: 2 moves ahead, 25% random; geese: 3 moves ahead",
+        lambda: _sides(_search(2, 0.25), _search(3)),
+    ),
+    Level("puppy", "both look 3 moves ahead", lambda: _sides(_search(3), _search(3))),
+    Level("fox", "fox: 3 moves ahead; geese: 4", lambda: _sides(_search(3), _search(4))),
+    Level("owl", "fox: 4 moves ahead; geese: 6", lambda: _sides(_search(4), _search(6))),
+    Level("lion", "deep search, 1 s", lambda: DeepSearchPlayer(RULES, 1.0)),
     Level("dragon", "deep search, 2 s", lambda: DeepSearchPlayer(RULES, 2.0)),
 ]
 

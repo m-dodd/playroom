@@ -76,7 +76,9 @@
         node.style.zoom = String(zoom);
         node.style.width = `${Math.min(room / zoom, MAX_WIDTH)}px`; // zoom scales the width too
       };
-      const overflows = () => node.getBoundingClientRect().height + 24 > window.innerHeight;
+      const overflows = () =>
+        node.getBoundingClientRect().height + 24 > window.innerHeight ||
+        document.documentElement.scrollHeight > window.innerHeight; // the page round it counts too
       // A first guess from the height, then step down: a bigger zoom leaves less width,
       // so rows can wrap and the menu grows taller than the guess allowed for.
       let zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, window.innerHeight / (node.scrollHeight + 24)));

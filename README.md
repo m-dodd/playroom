@@ -10,6 +10,8 @@ effects and a sticker book.
 | 👑 **Checkers** | American checkers (official rules). Jump the other pieces and race to get a king. |
 | 🔴 **Four in a Row** | Drop discs into a 7-by-6 grid; first to line up four across, up or on a slant wins. |
 | 🚪 **Number Doors** | A dice game for adding up: roll two dice, open doors that add up to the roll, lowest total of closed doors wins. |
+| 🔢 **Number Pairs** | A memory game with number facts: turn over two cards, keep a sum and its answer (3 + 4 and 7). Most pairs wins. |
+| 🦊 **Fox and Geese** | One fox against thirteen geese. The geese try to trap the fox; the fox tries to catch them, or hold out until sunset. |
 
 ## Play
 
@@ -81,6 +83,23 @@ that add up to it); they differ in how often they miss a roll they could have
 made. Chick misses 80% of them, then 60%, 45%, 33%, 23%, 15%, 8%, 3%. Dragon
 never misses and picks the doors that give it the best chance to win, worked
 out exactly over every roll still to come.
+
+In Number Pairs the animals differ in memory: each remembers the cards turned
+over in its last few flips, its own and yours. Chick remembers none, then 2, 3,
+4, 5, 7, 10 and 15 flips; Dragon remembers every card. (Remembering just one
+card is no better than none: one card can't make a pair.) Each step wins
+0.63-0.81 against the one before.
+
+In Fox and Geese each animal plays whichever side you don't, and plays the
+geese a step better than the fox. The geese are the harder side: geese that
+don't look ahead lose to almost any fox, even one that moves at random. So
+the levels climb mostly through their geese: Bunny's geese look 2 moves ahead
+with 25% random moves, Turtle's 2, then 3, 3, 4 and 6 moves ahead, while the
+fox follows a step behind. Lion and Dragon search for 1 and 2 seconds a move.
+Each step wins 0.59-0.79 against the one before, except the last: Dragon is
+no better than Lion (0.47). More thinking time doesn't help here; the search
+already plays as well as its rough idea of a good position allows. A better
+Dragon needs a learned judge of positions, like the Pockets net.
 
 The Pockets net is **reinforcement learning**: a small neural network (numpy,
 about 2.5k weights) learns "how good is this position?" by playing itself
@@ -162,6 +181,47 @@ Helpers (each can be turned off): **ways** shows a chip for every way to make
 the roll; **chances** adds, on each way, the chance your next roll works;
 **good rolls** shows bars for the totals your closed doors can still make, tall
 for the likely ones (7 is the most likely); **turn banner**; **fun effects**.
+
+## Number Pairs 🔢
+
+- The cards lie face down. On your turn, turn over two.
+- A pair is a question and its answer: 3 + 4 and 7, or four dots and 4. Keep
+  it, and go again.
+- Not a pair? They turn back, and it is the other player's turn.
+- When the cards are gone, most pairs wins.
+
+Pick the cards in the menu: **count** (dots, 1 to 10), **add** (to 12), **add
+to 20**, **take away**, **times** tables; and 6, 8 or 10 pairs. A miss says why
+("3 + 4 = 7, not 9"). There is no undo: taking back a card you have seen would
+be cheating. Helpers: **seen it** puts 👀 on cards someone has turned over
+before (where, never what); **say the answer** tells you the answer to the sum
+you just turned over (off at first: working it out is the point); **turn
+banner**; **fun effects**. The cards lay themselves out to be as big as the
+screen allows: two long rows on a laptop.
+
+## Fox and Geese 🦊
+
+A very old game, played on the 33 points of a cross.
+
+- One player is the fox; the other moves all 13 geese.
+- Geese step one point down or sideways along a line, never back up.
+- The fox steps any way, or jumps a goose next to it onto the empty point
+  beyond and catches it. If it can jump again, it must.
+- The geese win by trapping the fox so it can't move.
+- The fox wins by catching 5 geese, or if the geese can't move, or when the
+  sun sets: the geese have 70 moves. A bar above the board shows the sun going
+  down.
+
+The sunset keeps games short (geese could otherwise shuffle sideways forever)
+and sets the balance: with strong play on both sides the fox wins 83% of games
+with a 50-move sunset, 58% with 65 and 38% with 80, so 70 is about even.
+Against weak play the fox has it easy, so children usually start as the fox.
+
+Pick your side in the menu, and the animals: fox and geese, wolf and sheep,
+cat and mice, shark and fish, dinosaur and eggs. Helpers: **jumps** shows 💥
+where the fox can land and ⚠️ on geese in danger; **ways out** counts how many
+ways the fox can still go (red at 1); **last move**; **turn banner**; **fun
+effects**.
 
 ## Learn how it works
 

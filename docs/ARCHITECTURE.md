@@ -17,6 +17,8 @@ backend/src/playroom/          Python (FastAPI). Knows the rules and plays the c
     checkers/                  rules, rule players, definition
     four_in_a_row/             rules (bitboards), rule players, definition
     number_doors/              rules with dice, chance-counting players, definition
+    number_pairs/              memory game: number-fact decks, memory players, definition
+    fox_and_geese/             one fox, 13 geese: rules (bitmasks), rule players, definition
   server.py                    one web server for all games; serves the built frontend
   ladder.py                    playroom-ladder: do the levels really get harder?
 
@@ -67,6 +69,14 @@ search players. It brings its own players, which work out the chances exactly
 (`GameDefinition.hint_player`). The screen marks rolls as moves undo can't take
 back (`MatchConfig.undoable`), so a child can't roll again until the dice are kind.
 
+Number Pairs bends it the other way: hidden cards. The server keeps no game in
+memory, so the position the browser sends holds every card, face down ones
+too; the screen simply never draws a face-down card. Players may only use what
+they have seen, which the position records (`last_seen`: the flip when each card
+was last face up). That is also how the animals differ: each remembers the last
+N flips. Search would peek at every card, so this game has its own players, and
+no undo (taking back a card you have seen would be cheating).
+
 ## One move, start to finish
 
 1. The child taps a square. The game's `Game.svelte` works out which move
@@ -108,6 +118,8 @@ per animal. The backend levels are built from the shared players:
   as its judge of positions; checkers and Four in a Row use the hand-written `score`.
 - Number Doors has its own players (dice): they differ mostly in how often they
   miss a sum, because choosing well barely matters next to the dice.
+- Number Pairs has its own players too (hidden cards): they differ in how many
+  of the last flips they remember.
 - `DeepSearchPlayer`: searches deeper and deeper until its time runs out.
 
 `playroom-ladder <game>` plays each level against the one below and prints

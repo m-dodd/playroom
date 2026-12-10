@@ -4,16 +4,17 @@ import { beatStickers, ladder } from '../../shared/opponents';
 import { createStickerBook } from '../../shared/stickers.svelte';
 
 // Weakest first; the keys match the backend's levels (games/fox_and_geese/definition.py).
-// Each animal plays whichever side you don't.
+// Each animal plays whichever side you don't. Its geese are a step stronger than its
+// fox: the geese are the harder side.
 export const OPPONENTS = ladder([
   ['chick', 'Moves anything, anywhere.'],
-  ['bunny', 'As the fox, jumps whenever it can. As the geese, just walks down.'],
-  ['turtle', 'Knows the tricks, but often forgets them.'],
-  ['kitty', 'Knows the tricks, and sometimes forgets them.'],
-  ['puppy', 'Never leaves a goose to be jumped. Its fox always keeps room to run.'],
-  ['fox', 'Thinks 2 moves ahead.'],
-  ['owl', 'Thinks 4 moves ahead.'],
-  ['lion', 'Thinks 6 moves ahead.'],
+  ['bunny', 'Its fox wanders about. Its geese look a little ahead, but often forget.'],
+  ['turtle', 'Its fox keeps room to run. Its geese look 2 moves ahead.'],
+  ['kitty', 'Its fox looks 2 moves ahead, but forgets sometimes. Its geese look 3.'],
+  ['puppy', 'Looks 3 moves ahead, with the fox or the geese.'],
+  ['fox', 'Its fox looks 3 moves ahead, and its geese 4.'],
+  ['owl', 'Its fox looks 4 moves ahead, and its geese 6.'],
+  ['lion', 'Thinks as far ahead as it can in one second.'],
   ['dragon', 'Thinks very far ahead. Good luck!'],
 ]);
 

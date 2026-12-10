@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 
+from playroom.core.players import Player
 from playroom.games.fox_and_geese.rules import (
     DOWN,
     NEXT,
@@ -20,6 +21,7 @@ from playroom.games.fox_and_geese.rules import (
     fox_moves,
     is_fox_turn,
     legal_moves,
+    score,
 )
 
 
@@ -28,7 +30,8 @@ class RulePlayer:
 
     Args:
         careful: the fox keeps the most room to move; the geese never leave a
-            goose to be jumped, and squeeze the fox.
+            goose to be jumped, and pick the move the game's `score` likes best
+            (close in from above, leave the fox little room).
     """
 
     def __init__(self, careful: bool):
@@ -56,7 +59,7 @@ class RulePlayer:
             downs = [move for move in moves if NEXT[move[0]][DOWN] == move[1]]
             return random.choice(downs or moves)
         safe = [move for move in moves if not _fox_can_jump(apply(state, move))]
-        return _best(safe or moves, lambda move: _squeeze(state, move))
+        return _best(safe or moves, lambda move: score(apply(state, move), state.to_move))
 
 
 def _is_jump(move: Move) -> bool:
@@ -69,14 +72,22 @@ def _fox_can_jump(state: State) -> bool:
     return any(_is_jump(move) for move in fox_moves(state))
 
 
-def _squeeze(state: State, move: Move) -> float:
-    """For the geese: less room for the fox, and a little credit for moving down."""
-    after = apply(state, move)
-    moved_down = NEXT[move[0]][DOWN] == move[1]
-    return -fox_freedom(after) + (0.5 if moved_down else 0.0)
-
-
 def _best(moves: list[Move], value) -> Move:
     """The move with the highest value; ties broken at random."""
     best_value = max(value(move) for move in moves)
     return random.choice([move for move in moves if value(move) == best_value])
+
+
+class SidePlayer:
+    """One player for the fox and another for the geese.
+
+    The geese are the harder side: weak geese lose to any fox, so a level gets
+    stronger mostly through its geese, and its fox follows a step behind.
+    """
+
+    def __init__(self, fox: Player, geese: Player):
+        self.fox = fox
+        self.geese = geese
+
+    def choose(self, state: State) -> Move:
+        return (self.fox if is_fox_turn(state) else self.geese).choose(state)

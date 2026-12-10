@@ -27,7 +27,7 @@ from itertools import pairwise
 
 SIZE = 7
 CATCH_TO_WIN = 5
-SUNSET = 50  # goose moves before the fox escapes
+SUNSET = 70  # goose moves before the fox escapes
 
 POINTS = [(row, col) for row in range(SIZE) for col in range(SIZE) if 2 <= row <= 4 or 2 <= col <= 4]
 INDEX = {point: index for index, point in enumerate(POINTS)}
@@ -176,12 +176,23 @@ def fox_freedom(state: State) -> int:
 def score(state: State, player: int) -> float:
     """A guess at how good the position is for `player`.
 
-    For the fox: geese caught (each is a big step towards winning), room to
-    move, and the sun going down. The geese want the opposite, plus a line
-    marching down the board, since a trap is built from below.
+    For the fox: geese caught (each a big step towards winning), room to move,
+    and the sun going down. The geese want the opposite, and to close in from
+    above as a line. A goose that has walked below the fox is out of play: it
+    can never come back up to help trap it, so it counts against the geese.
     """
-    advance = sum(POINTS[point][0] for point in geese_points(state.geese))
-    fox_view = 10.0 * caught(state) + 1.5 * fox_freedom(state) + 0.2 * state.goose_moves - 0.3 * advance
+    fox_row = POINTS[state.fox][0]
+    geese = geese_points(state.geese)
+    in_play = [point for point in geese if POINTS[point][0] <= fox_row]
+    advance = sum(POINTS[point][0] for point in in_play)
+    passed = len(geese) - len(in_play)
+    fox_view = (
+        10.0 * caught(state)
+        + 1.5 * fox_freedom(state)
+        + 0.2 * state.goose_moves
+        - 0.3 * advance
+        + 2.0 * passed
+    )
     return fox_view if player == state.fox_player else -fox_view
 
 

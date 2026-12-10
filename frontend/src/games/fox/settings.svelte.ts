@@ -28,7 +28,7 @@ export const { settings, save: saveSettings } = persistedSettings<FoxSettings>('
   speed: 'slow',
   muted: false,
   theme: 'farm',
-  role: 'geese',
+  role: 'fox',
   showJumps: true,
   showRoom: true,
   showLastMove: true,

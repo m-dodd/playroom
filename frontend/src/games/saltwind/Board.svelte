@@ -15,13 +15,14 @@
     showOdds?: boolean;
     rolled?: number | null; // tiles with this number glow (just rolled)
     fresh?: { kind: string; at: number } | null; // the piece just built, to pop in
+    hint?: { kind: string; at: number } | null; // the hinted place, marked 💡
     onvertex?: (vertex: number) => void;
     onedge?: (edge: number) => void;
     ontile?: (tile: number) => void;
   }
   let {
     state, vertexTargets = [], edgeTargets = [], tileTargets = [], stars = [], showPips = true, showOdds = false,
-    rolled = null, fresh = null, onvertex, onedge, ontile,
+    rolled = null, fresh = null, hint = null, onvertex, onedge, ontile,
   }: Props = $props();
 
   let island = $derived(state.board);
@@ -77,6 +78,22 @@
     const [bx, by] = island.vertex_xy[second];
     const trim = 0.16;
     return { x1: ax + (bx - ax) * trim, y1: ay + (by - ay) * trim, x2: bx + (ax - bx) * trim, y2: by + (ay - by) * trim };
+  }
+
+  /** Where the 💡 goes: just above a corner, on a side's middle, or on a tile. */
+  function hintSpot(place: { kind: string; at: number }) {
+    if (place.kind === 'storm') {
+      const [x, y] = island.hex_xy[place.at];
+      return { x, y: y - 0.55 };
+    }
+    if (place.kind === 'trail') {
+      const [first, second] = island.edges[place.at];
+      const [ax, ay] = island.vertex_xy[first];
+      const [bx, by] = island.vertex_xy[second];
+      return { x: (ax + bx) / 2, y: (ay + by) / 2 - 0.2 };
+    }
+    const [x, y] = island.vertex_xy[place.at];
+    return { x, y: y - 0.32 };
   }
 
   const VILLAGE = '-0.22,0.17 -0.22,-0.05 0,-0.25 0.22,-0.05 0.22,0.17';
@@ -178,6 +195,11 @@
       />
     {/if}
   {/each}
+
+  {#if hint}
+    {@const spot = hintSpot(hint)}
+    <text x={spot.x} y={spot.y} class="hint-mark">💡</text>
+  {/if}
 
   {#each vertexTargets as vertex (vertex)}
     {@const [x, y] = island.vertex_xy[vertex]}
@@ -300,6 +322,10 @@
     animation: pop 0.5s ease-out;
     transform-box: fill-box;
     transform-origin: center;
+  }
+  .hint-mark {
+    font-size: 0.45px;
+    animation: pulse 0.6s ease-in-out infinite alternate;
   }
   .star {
     font-size: 0.5px;

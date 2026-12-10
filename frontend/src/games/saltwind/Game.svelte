@@ -63,25 +63,26 @@
   const movesNamed = (name: string) => (position?.legal_moves ?? []).filter((m) => m[0] === name);
   const placesOf = (name: string) => movesNamed(name).map((m) => m[1] as number);
 
-  // What can be tapped on the island right now (a hint narrows it to one place).
+  // What can be tapped on the island right now. A hint never takes choices away:
+  // it adds its own spot (marked 💡) to whatever you could tap anyway.
   let hintPlace = $derived(table.hinted && ['trail', 'village', 'town', 'storm'].includes(table.hinted[0] as string)
     ? { kind: table.hinted[0] as string, at: table.hinted[1] as number } : null);
+  const withHint = (targets: number[], kinds: string[]) =>
+    hintPlace && kinds.includes(hintPlace.kind) && !targets.includes(hintPlace.at) ? [...targets, hintPlace.at] : targets;
   let vertexTargets = $derived.by(() => {
     if (!canAct) return [];
-    if (hintPlace && (hintPlace.kind === 'village' || hintPlace.kind === 'town')) return [hintPlace.at];
-    if (phase === 'setup_village' || mode === 'village') return placesOf('village');
-    if (mode === 'town') return placesOf('town');
-    return [];
+    let targets: number[] = [];
+    if (phase === 'setup_village' || mode === 'village') targets = placesOf('village');
+    else if (mode === 'town') targets = placesOf('town');
+    return withHint(targets, ['village', 'town']);
   });
   let edgeTargets = $derived.by(() => {
     if (!canAct) return [];
-    if (hintPlace?.kind === 'trail') return [hintPlace.at];
-    if (phase === 'setup_trail' || phase === 'free_trails' || mode === 'trail') return placesOf('trail');
-    return [];
+    const placing = phase === 'setup_trail' || phase === 'free_trails' || mode === 'trail';
+    return withHint(placing ? placesOf('trail') : [], ['trail']);
   });
   let tileTargets = $derived.by(() => {
     if (!canAct || phase !== 'storm' || stormTile !== null) return [];
-    if (hintPlace?.kind === 'storm') return [hintPlace.at];
     return [...new Set(placesOf('storm'))];
   });
   let stars = $derived(
@@ -196,9 +197,9 @@
     if (table.busy) return '';
     if (table.hinted && !hintPlace) return `💡 Hint: ${hintWords(table.hinted)}`;
     if (hintPlace) {
-      const what = { trail: 'lay a trail on the glowing side', village: 'build a village on the glowing corner',
-        town: 'turn the glowing village into a town', storm: 'send the storm to the glowing tile' }[hintPlace.kind];
-      return `💡 Hint: ${what} 👆`;
+      const what = { trail: 'lay a trail on the 💡 side', village: 'build a village on the 💡 corner',
+        town: 'turn the 💡 village into a town', storm: 'send the storm to the 💡 tile' }[hintPlace.kind];
+      return `💡 Hint: ${what}`;
     }
     return {
       setup_village: 'Place a starting village on a glowing corner 👆',
@@ -259,7 +260,7 @@
       <div class="board-wrap">
       <div class="board" style="--turn:{position.is_over ? 'transparent' : SEAT_COLORS[position.to_move]}">
         <Board state={position} {vertexTargets} {edgeTargets} {tileTargets} {stars} showPips={settings.showPips}
-               showOdds={settings.showOdds} rolled={rolledNumber} fresh={freshPiece} {onvertex} {onedge} {ontile} />
+               showOdds={settings.showOdds} rolled={rolledNumber} fresh={freshPiece} {onvertex} {onedge} {ontile} hint={hintPlace} />
       </div>
       {@render asking()}
       </div>
@@ -330,6 +331,10 @@
     {#if position}
     <div class="prompt">
       {#if prompt}<span class="say" style="--seat:{SEAT_COLORS[rivalTurn ?? 0]}">{prompt}</span>{/if}
+      {#if table.hinted && canAct}
+        <button class="big" onclick={() => table.hinted && table.pick(table.hinted)}>Do it 👍</button>
+        <button class="pill" onclick={() => (table.hinted = null)} title="Hide the hint">✖</button>
+      {/if}
 
       {#if canAct && phase === 'discard'}
         <Cards hand={me} picked={discardPicks} onchange={(next) => (discardPicks = next)} small />

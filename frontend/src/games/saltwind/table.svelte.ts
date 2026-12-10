@@ -173,8 +173,13 @@ export class Table {
   async hint() {
     if (!this.state || !this.canAct) return;
     this.busy = true;
-    this.hinted = await api.hint(this.state);
-    this.busy = false;
+    try {
+      this.hinted = await api.hint(this.state);
+    } catch {
+      this.showToast("Couldn't get a hint just now.");
+    } finally {
+      this.busy = false; // never leave the screen locked
+    }
   }
 
   undo() {

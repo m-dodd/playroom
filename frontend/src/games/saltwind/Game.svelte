@@ -430,6 +430,8 @@
 <style>
   .game {
     min-height: 100vh;
+    max-width: 100vw;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -450,6 +452,7 @@
   }
   .board-wrap {
     flex: 1;
+    min-width: 0; /* let the island shrink, so the side panel and buttons always fit */
     position: relative;
   }
   .board {
@@ -460,6 +463,7 @@
   }
   aside {
     width: 320px;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;

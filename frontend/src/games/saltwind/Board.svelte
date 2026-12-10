@@ -174,6 +174,7 @@
     {@const line = trailLine(edge)}
     <g class="edge-target" onclick={() => onedge?.(edge)} role="presentation">
       <line {...line} class="edge-hit" />
+      <line {...line} class="edge-outline" />
       <line {...line} class="edge-glow" />
     </g>
   {/each}
@@ -339,9 +340,9 @@
     fill: transparent;
   }
   .vertex-target .ring {
-    fill: rgba(255, 255, 255, 0.85);
+    fill: #fff;
     stroke: #2f7bff;
-    stroke-width: 0.06;
+    stroke-width: 0.08;
     animation: pulse 0.8s ease-in-out infinite alternate;
   }
   .vertex-target:hover .ring {
@@ -351,16 +352,20 @@
     stroke: transparent;
     stroke-width: 0.35;
   }
-  .edge-glow {
-    stroke: rgba(255, 255, 255, 0.9);
-    stroke-width: 0.11;
+  /* A spot you can lay a trail on: a thick white bar with a blue rim, pulsing. */
+  .edge-outline {
+    stroke: #2f7bff;
+    stroke-width: 0.24;
     stroke-linecap: round;
-    stroke-dasharray: 0.12 0.08;
-    animation: pulse 0.8s ease-in-out infinite alternate;
+    animation: pulse 0.7s ease-in-out infinite alternate;
+  }
+  .edge-glow {
+    stroke: #fff;
+    stroke-width: 0.13;
+    stroke-linecap: round;
   }
   .edge-target:hover .edge-glow {
     stroke: #2f7bff;
-    stroke-dasharray: none;
   }
   @keyframes pulse {
     from { opacity: 0.55; }

@@ -92,6 +92,8 @@
   // ---------------------------------------------------------------- taps
 
   function onvertex(vertex: number) {
+    // A hinted spot builds what the hint said; otherwise the chosen build button decides.
+    if (hintPlace && hintPlace.at === vertex) return table.pick([hintPlace.kind, vertex]);
     const kind = phase === 'setup_village' ? 'village' : (mode ?? 'village');
     table.pick([kind, vertex]);
   }
@@ -107,6 +109,7 @@
   }
 
   function onbuild(key: string) {
+    table.hinted = null; // your own choice replaces the hint
     if (key === 'buy') return table.pick(['buy']);
     mode = mode === key ? null : (key as BuildMode);
   }
@@ -133,6 +136,28 @@
   }
 
   const canBuild = (key: string) => movesNamed(key).length > 0;
+
+  /** Under each build button: what you're still missing, or why you can't build it now. */
+  function buildNote(key: string): string {
+    if (canBuild(key)) return '✅ ready';
+    const missing = COSTS[key].map((cost, r) => Math.max(0, cost - me[r]));
+    if (total(missing)) return `need ${handText(missing)}`;
+    if (key === 'village') return 'no spot: lay trails';
+    if (key === 'town') return 'needs a village';
+    return 'none left';
+  }
+
+  /** "🛖2 🏰1 🛤️+2": your points, piece by piece. */
+  let pointsText = $derived.by(() => {
+    if (!position) return '';
+    const mine = position.owner.map((owner, v) => (owner === 0 ? (position!.town[v] ? 'town' : 'village') : ''));
+    const parts = [`🛖${mine.filter((m) => m === 'village').length}`, `🏰${mine.filter((m) => m === 'town').length}`];
+    if (position.trail_holder === 0) parts.push('🛤️+2');
+    if (position.fleet_holder === 0) parts.push('⚓+2');
+    const treasure = position.charts[0][4] + position.fresh[0][4];
+    if (treasure) parts.push(`💎+${treasure}`);
+    return parts.join('  ');
+  });
   const canPlay = (key: string) => movesNamed('play').some((m) => m[1] === key);
 
   // ---------------------------------------------------------------- animation
@@ -170,7 +195,11 @@
     }
     if (table.busy) return '';
     if (table.hinted && !hintPlace) return `💡 Hint: ${hintWords(table.hinted)}`;
-    if (hintPlace) return '💡 Hint: the glowing spot';
+    if (hintPlace) {
+      const what = { trail: 'lay a trail on the glowing side', village: 'build a village on the glowing corner',
+        town: 'turn the glowing village into a town', storm: 'send the storm to the glowing tile' }[hintPlace.kind];
+      return `💡 Hint: ${what} 👆`;
+    }
     return {
       setup_village: 'Place a starting village on a glowing corner 👆',
       setup_trail: 'Now lay a trail from it 👆',
@@ -258,10 +287,7 @@
         <div>
           <b>{table.names[0]}</b>
           <div class="my-points">{position.points[0]} ★ <small>of 10</small></div>
-          <div class="awards">
-            {#if position.trail_holder === 0}🏅🛤️{/if}{#if position.fleet_holder === 0}🏅⚓{/if}
-            <small>🛤️{position.trail_lengths[0]} ⚓{position.captains[0]}</small>
-          </div>
+          <div class="awards" title="Where your points come from">{pointsText}</div>
         </div>
       </div>
 
@@ -286,6 +312,7 @@
                     onclick={() => onbuild(build.key)} title={build.points}>
               <span>{build.icon} {build.name}</span>
               <small>{handText(COSTS[build.key])}</small>
+              <small class="why">{buildNote(build.key)}</small>
             </button>
           {/each}
           <button class="build" onclick={() => (tradeOpen = true)}><span>🤝 Trade</span><small>bank or table</small></button>
@@ -546,8 +573,12 @@
   .build small {
     display: block;
   }
+  .build .why {
+    font-weight: 600;
+    color: #555;
+  }
   .build:disabled {
-    opacity: 0.35;
+    opacity: 0.6;
     cursor: default;
   }
   .end {

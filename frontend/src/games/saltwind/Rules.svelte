@@ -11,8 +11,14 @@
 <li>
   <b>⭐ Points:</b> each village 🛖 = 1 point. Each town 🏰 = 2 points (a town replaces one of your villages, so
   upgrading adds 1). Longest trail 🛤️ (5+ trail pieces in a row) = 2 points. Grand fleet ⚓ (play 3+ captain
-  charts) = 2 points. Treasure charts 💎 = 1 point each. Trails themselves score nothing: they only lead to new
-  village spots.
+  charts) = 2 points. Treasure charts 💎 = 1 point each.
+</li>
+<li>
+  <b>🛤️ What trails are for:</b> trails are your roads. A new village can only go at the end of one of your own
+  trails, so trails are how you reach new corners of the island. Villages need an empty corner between them, so
+  it usually takes 2 trails to reach the next village spot. Only one trail fits on each side, so your trails also
+  block rivals from getting somewhere first. A single trail scores nothing, but the longest unbroken trail on the
+  island (5 or more) is worth 2 points.
 </li>
 <li>
   <b>🌾 Where cards come from:</b> each tile has a number. When the dice roll that number, every village touching

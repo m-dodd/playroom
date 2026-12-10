@@ -39,6 +39,12 @@
   let rolling = $state(false);
   let rolledNumber: number | null = $state(null);
   let freshPiece: { kind: string; at: number } | null = $state(null);
+  // The last roll and what it brought you: a pop-up over the island for a few
+  // seconds, then a note by the dice until the next roll.
+  let lastRoll: { id: number; seat: number; total: number; storm: boolean; mine: number[] | null } | null =
+    $state(null);
+  let rollPopup = $state(false);
+  const ROLL_POPUP_MS = 3000;
 
   onMount(() => {
     sound.setMuted(settings.muted);
@@ -173,7 +179,13 @@
       const rolled = result.dice[0] + result.dice[1];
       rolledNumber = rolled;
       setTimeout(() => rolledNumber === rolled && (rolledNumber = null), 1800);
+      const mine = result.gains?.['0'] ?? null;
+      const id = (lastRoll?.id ?? 0) + 1;
+      lastRoll = { id, seat: result.mover, total: rolled, storm: !!result.storm, mine };
+      rollPopup = true;
+      setTimeout(() => lastRoll?.id === id && (rollPopup = false), ROLL_POPUP_MS);
       if (result.storm) sound.capture();
+      else if (mine) sound.freeTurn();
       else sound.plink(rolled);
     }
     if (result.built) {
@@ -185,6 +197,14 @@
   }
 
   // ---------------------------------------------------------------- words
+
+  /** What the last roll did for you, in one line. */
+  let rollWords = $derived.by(() => {
+    if (!lastRoll) return '';
+    if (lastRoll.storm) return 'The storm! No tile pays on a 7.';
+    if (lastRoll.mine) return `You get ${handText(lastRoll.mine)}`;
+    return `Nothing for you: no village of yours touches a ${lastRoll.total} that pays.`;
+  });
 
   let rivalTurn = $derived(position && !position.is_over && position.to_move !== 0 ? position.to_move : null);
 
@@ -262,6 +282,14 @@
         <Board state={position} {vertexTargets} {edgeTargets} {tileTargets} {stars} showPips={settings.showPips}
                showOdds={settings.showOdds} rolled={rolledNumber} fresh={freshPiece} {onvertex} {onedge} {ontile} hint={hintPlace} />
       </div>
+      {#if rollPopup && lastRoll}
+        {#key lastRoll.id}
+          <div class="roll-pop" class:good={lastRoll.mine} class:storm={lastRoll.storm}
+               in:fly={{ y: -20, duration: 250 }}>
+            🎲 {table.who(lastRoll.seat)} rolled <b>{lastRoll.total}</b>. {rollWords}
+          </div>
+        {/key}
+      {/if}
       {@render asking()}
       </div>
 
@@ -270,7 +298,9 @@
         <div class="dice-row">
           <span class="dice" class:rolling>{DICE[diceShown[0] - 1]}{DICE[diceShown[1] - 1]}</span>
           <span class="dice-note">
-            {#if position.rolled}rolled {position.dice[0] + position.dice[1]}{:else}&nbsp;{/if}<br />
+            {#if lastRoll}{table.who(lastRoll.seat)} rolled {lastRoll.total}<br />
+              <small class="roll-words" class:good={lastRoll.mine}>{rollWords}</small><br />
+            {/if}
             <small>📜 {position.deck_left} charts left</small>
           </span>
         </div>
@@ -292,7 +322,7 @@
         </div>
       </div>
 
-      <Cards hand={me} />
+      <Cards hand={me} gained={rollPopup && lastRoll?.mine ? lastRoll.mine : undefined} />
 
       <div class="charts">
         {#each myCharts as chart (chart.key)}
@@ -488,6 +518,39 @@
   .dice-note {
     font-weight: 800;
     font-size: 18px;
+  }
+  .roll-words {
+    font-weight: 600;
+    opacity: 0.8;
+  }
+  .roll-words.good {
+    color: #1f8a3b;
+    opacity: 1;
+  }
+  .roll-pop {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    max-width: 90%;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    pointer-events: none;
+  }
+  .roll-pop.good {
+    background: #e3f9e5;
+    border: 3px solid #2fb34d;
+    font-size: 22px;
+  }
+  .roll-pop.storm {
+    background: #e6e9f2;
+    border: 3px solid #6b7593;
   }
   .log {
     flex: 1;

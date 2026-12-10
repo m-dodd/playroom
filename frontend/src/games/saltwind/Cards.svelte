@@ -9,8 +9,9 @@
     limit?: number[]; // the most of each that can be picked (default: what's in the hand)
     onchange?: (picked: number[]) => void;
     small?: boolean;
+    gained?: number[]; // cards just collected: each gets a "+N" badge
   }
-  let { hand, picked, limit, onchange, small = false }: Props = $props();
+  let { hand, picked, limit, onchange, small = false, gained }: Props = $props();
 
   function step(resource: number, by: number) {
     if (!picked || !onchange) return;
@@ -26,6 +27,7 @@
     <div class="card" style="--card:{resource.card}" class:empty={hand[r] === 0 && !picked} title={resource.name}>
       <span class="icon">{resource.icon}</span>
       <span class="count">{hand[r]}</span>
+      {#if gained?.[r]}<span class="gain">+{gained[r]}</span>{/if}
       {#if picked && onchange}
         <div class="stepper">
           <button onclick={() => step(r, -1)} disabled={picked[r] === 0}>−</button>
@@ -51,6 +53,25 @@
     padding: 6px 2px;
     box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
     border: 2px solid rgba(255, 255, 255, 0.6);
+    position: relative;
+  }
+  .gain {
+    position: absolute;
+    top: -12px;
+    right: -8px;
+    background: #2fb34d;
+    color: #fff;
+    font-weight: 900;
+    font-size: 16px;
+    border-radius: 999px;
+    padding: 2px 7px;
+    border: 2px solid #fff;
+    animation: pop 0.4s ease-out;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.2); }
+    70% { transform: scale(1.3); }
+    100% { transform: scale(1); }
   }
   .card.empty {
     opacity: 0.35;

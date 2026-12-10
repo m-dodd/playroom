@@ -19,6 +19,8 @@ export const REACTIONS = {
   theyStuck: ['Oh no! 😵', 'Aww! 😭', 'Not that number! 😩'],
   youAllOpen: ['WOW! 😲', 'Every door?! 🤯'],
   theyAllOpen: ['All open! 😎', 'Ta-da! 🥳'],
+  youPair: ['Good memory! 🧠', 'You found one! 👏', 'How did you know?! 😲'],
+  theyPair: ['Got one! 😎', 'I remembered! 🧠', 'Ha! A pair! 🃏'],
 };
 export type ReactionKind = keyof typeof REACTIONS;
 

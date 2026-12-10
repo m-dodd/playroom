@@ -12,6 +12,9 @@ import DoorsGame from './doors/Game.svelte';
 import DoorsHome from './doors/Home.svelte';
 import { OPPONENTS as DOORS_OPPONENTS, STICKERS as DOORS_STICKERS } from './doors/opponents.svelte';
 import FourGame from './four/Game.svelte';
+import PairsGame from './pairs/Game.svelte';
+import PairsHome from './pairs/Home.svelte';
+import { OPPONENTS as PAIRS_OPPONENTS, STICKERS as PAIRS_STICKERS } from './pairs/opponents.svelte';
 import FourHome from './four/Home.svelte';
 import { OPPONENTS as FOUR_OPPONENTS, STICKERS as FOUR_STICKERS } from './four/opponents.svelte';
 import PocketsGame from './pockets/Game.svelte';
@@ -74,5 +77,16 @@ export const GAMES: ShelfGame[] = [
     Game: DoorsGame,
     opponents: DOORS_OPPONENTS,
     stickers: DOORS_STICKERS,
+  },
+  {
+    key: 'pairs',
+    title: 'Number Pairs',
+    icon: '🃏',
+    blurb: 'Turn over two cards. Find a sum and its answer!',
+    color: '#c9a7ff',
+    Home: PairsHome,
+    Game: PairsGame,
+    opponents: PAIRS_OPPONENTS,
+    stickers: PAIRS_STICKERS,
   },
 ];

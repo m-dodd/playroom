@@ -187,13 +187,15 @@
   {#each state.owner as owner, vertex (vertex)}
     {#if owner !== -1}
       {@const [x, y] = island.vertex_xy[vertex]}
-      <polygon
-        points={state.town[vertex] ? TOWN : VILLAGE}
-        transform="translate({x} {y})"
-        fill={SEAT_COLORS[owner]}
-        class="building"
-        class:pop={fresh && fresh.kind !== 'trail' && fresh.at === vertex}
-      />
+      <!-- position on the outer group, animation on the inner piece: both use transform -->
+      <g transform="translate({x} {y})">
+        <polygon
+          points={state.town[vertex] ? TOWN : VILLAGE}
+          fill={SEAT_COLORS[owner]}
+          class="building"
+          class:pop={fresh && fresh.kind !== 'trail' && fresh.at === vertex}
+        />
+      </g>
     {/if}
   {/each}
 
@@ -320,7 +322,7 @@
     stroke-linejoin: round;
   }
   .pop {
-    animation: pop 0.5s ease-out;
+    animation: pop 0.35s ease-out;
     transform-box: fill-box;
     transform-origin: center;
   }
@@ -372,8 +374,8 @@
     to { opacity: 1; }
   }
   @keyframes pop {
-    0% { transform: scale(0.2); }
-    70% { transform: scale(1.3); }
+    0% { transform: scale(0.6); }
+    70% { transform: scale(1.15); }
     100% { transform: scale(1); }
   }
 </style>

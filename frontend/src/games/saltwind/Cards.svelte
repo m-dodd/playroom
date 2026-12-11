@@ -27,6 +27,7 @@
     <div class="card" style="--card:{resource.card}" class:empty={hand[r] === 0 && !picked} title={resource.name}>
       <span class="icon">{resource.icon}</span>
       <span class="count">{hand[r]}</span>
+      <span class="label">{resource.name}</span>
       {#if gained?.[r]}<span class="gain">+{gained[r]}</span>{/if}
       {#if picked && onchange}
         <div class="stepper">
@@ -45,12 +46,12 @@
     gap: 8px;
   }
   .card {
-    width: 62px;
+    width: 88px;
     border-radius: 10px;
     background: var(--card);
     color: #fff;
     text-align: center;
-    padding: 6px 2px;
+    padding: 8px 2px;
     box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
     border: 2px solid rgba(255, 255, 255, 0.6);
     position: relative;
@@ -77,19 +78,33 @@
     opacity: 0.35;
   }
   .small .card {
-    width: 50px;
-    padding: 3px 2px;
+    width: 68px;
+    padding: 4px 2px;
   }
   .icon {
     display: block;
-    font-size: 26px;
+    font-size: 44px;
+    line-height: 1.15;
   }
   .small .icon {
-    font-size: 20px;
+    font-size: 32px;
   }
   .count {
-    font-size: 20px;
+    font-size: 28px;
     font-weight: 900;
+  }
+  .label {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .small .label {
+    font-size: 11px;
+  }
+  .small .count {
+    font-size: 22px;
   }
   .stepper {
     display: flex;

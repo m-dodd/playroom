@@ -116,6 +116,9 @@ class GameDefinition[State, Move]:
     # Checks a human's move. By default "is it in legal_moves?"; a game whose moves
     # can't all be listed (Saltwind's trade offers: any cards for any cards) brings its own.
     is_legal: Callable[[State, Move], bool] | None = None
+    # A game whose computer players come in styles: "lion:builder" is the Lion level
+    # wearing the "builder" style. Called as styled_player(level_key, style_key).
+    styled_player: Callable[[str, str], Any] | None = None
 
     def allows(self, state: State, move: Move) -> bool:
         """May the player to move play `move` here?"""
@@ -128,4 +131,9 @@ class GameDefinition[State, Move]:
         for level in self.levels:
             if level.key == key:
                 return level
+        base, _, style = key.partition(":")
+        if style and self.styled_player is not None:
+            plain = self.level(base)
+            build_styled = self.styled_player
+            return Level(key, f"{plain.how_it_plays} ({style})", lambda: build_styled(base, style))
         raise ValueError(f"{self.key} has no level {key!r}")

@@ -13,7 +13,7 @@ from dataclasses import MISSING, fields
 
 from playroom.core.game import GameDefinition, Level
 from playroom.games.saltwind.board import RESOURCES, SHAPES
-from playroom.games.saltwind.players import SKILLS, IslandPlayer
+from playroom.games.saltwind.players import SKILLS, STYLES, IslandPlayer
 from playroom.games.saltwind.rules import (
     CHART_KINDS,
     COSTS,
@@ -55,6 +55,13 @@ LEVELS = [
         ("dragon", "Lion, plus keeps its hand small and makes two offers a turn"),
     )
 ]
+
+
+def _styled_player(level: str, style: str) -> IslandPlayer:
+    """A level wearing a style: the key "lion:builder" comes here as ("lion", "builder")."""
+    if style not in STYLES:
+        raise ValueError(f"saltwind has no style {style!r}")
+    return IslandPlayer(SKILLS[level], style=STYLES[style])
 
 
 def _new_game(options: dict) -> State:
@@ -210,4 +217,5 @@ GAME = GameDefinition(
     hint_player=lambda: IslandPlayer(SKILLS["dragon"]),
     opening_plies=0,
     is_legal=is_legal,
+    styled_player=_styled_player,
 )

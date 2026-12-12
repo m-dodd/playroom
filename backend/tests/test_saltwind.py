@@ -19,7 +19,7 @@ from playroom.games.saltwind.board import (
     island_shape,
 )
 from playroom.games.saltwind.definition import GAME
-from playroom.games.saltwind.players import SKILLS, IslandPlayer
+from playroom.games.saltwind.players import SKILLS, STYLES, IslandPlayer
 from playroom.games.saltwind.rules import (
     ANSWER,
     CAPTAIN,
@@ -373,6 +373,41 @@ def test_computer_plays_a_whole_game():
         assert is_legal(state, move), (state.phase, move)
         state, _ = play(state, move, random.Random(len(state.deck)))
     assert state.winner is not None and points(state, state.winner) >= 10
+
+
+def test_a_table_of_different_styles_plays_a_whole_game():
+    """Every style at one table, each at its own level: all legal, and someone wins."""
+    state = new_game(4, first_player=0, shape="round", seed=9)
+    seats = [
+        IslandPlayer(SKILLS[level], seed=seat, style=STYLES[style])
+        for seat, (level, style) in enumerate(
+            [("lion", "builder"), ("owl", "roadhog"), ("fox", "hoarder"), ("dragon", "pest")]
+        )
+    ]
+    for _ in range(20000):
+        if state.winner is not None:
+            break
+        move = seats[state.to_move].choose(state)
+        assert is_legal(state, move), (state.phase, move)
+        state, _ = play(state, move, random.Random(len(state.deck)))
+    assert state.winner is not None
+
+
+def test_styles_change_what_a_player_does():
+    """With timber and clay in hand, a roadhog lays a trail; a hoarder with fish, grain and stone buys a chart."""
+    state = with_buildings(main_phase(fresh(), hands(2, 2, 0, 0, 0)), owner=[(20, 0)])
+    assert IslandPlayer(SKILLS["lion"], style=STYLES["roadhog"]).choose(state)[0] == "trail"
+    state = with_buildings(main_phase(fresh(), hands(0, 0, 1, 1, 1)), owner=[(20, 0)])
+    assert IslandPlayer(SKILLS["lion"], style=STYLES["hoarder"]).choose(state) == ("buy",)
+
+
+def test_level_keys_can_carry_a_style():
+    assert GAME.level("lion:builder").build().style is STYLES["builder"]
+    assert GAME.level("lion").build().style is STYLES["balanced"]
+    with pytest.raises(ValueError):
+        GAME.level("lion:nonsense").build()
+    with pytest.raises(ValueError):
+        GAME.level("unicorn:builder")
 
 
 def test_stone_only_hand_trades_for_a_village():

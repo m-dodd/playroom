@@ -81,11 +81,37 @@ class Skill:
     hand_care: bool = False  # ends its turn holding 7 cards or fewer, so a 7 can't halve its hand
 
 
+@dataclass(frozen=True)
+class Style:
+    """A personality: the same skill, pointed at a different way to win.
+
+    Styles only reweight choices the player already makes, so any level can wear
+    any style. The level says how well it plays; the style says what it likes.
+    """
+
+    weights: tuple[float, ...] = (1.0, 1.0, 1.0, 1.0, 1.0)  # how much it prizes each resource's corners
+    town_first: bool = False  # saves for towns whenever it has a village to upgrade
+    trail_first: bool = False  # lays a trail whenever it can afford one, longest trail first
+    chart_first: bool = False  # buys a chart whenever it can afford one
+    storm_hunter: bool = False  # plays every captain it holds and robs whoever is ahead
+
+
+# Weights run timber, clay, fish, grain, stone.
+STYLES = {
+    "balanced": Style(),
+    "builder": Style(weights=(0.9, 0.9, 0.9, 1.3, 1.4), town_first=True),
+    "roadhog": Style(weights=(1.3, 1.3, 0.9, 1.0, 0.9), trail_first=True),
+    "hoarder": Style(weights=(0.9, 0.9, 1.3, 1.2, 1.3), chart_first=True),
+    "pest": Style(chart_first=True, storm_hunter=True),
+}
+
+
 class IslandPlayer:
     """Chooses one move at a time for whoever is to move."""
 
-    def __init__(self, skill: Skill, seed: int | None = None):
+    def __init__(self, skill: Skill, seed: int | None = None, style: Style | None = None):
         self.skill = skill
+        self.style = style or STYLES["balanced"]
         self.rng = random.Random(seed)
 
     def choose(self, state: State) -> Move:
@@ -114,7 +140,8 @@ class IslandPlayer:
             if terrain == LAGOON:
                 continue
             pips = PIPS[number] * (0.5 if tile == state.storm else 1.0)
-            weight = RESOURCE_WEIGHT[terrain] + (NEW_RESOURCE_BONUS if making[terrain] == 0 else 0.0)
+            weight = RESOURCE_WEIGHT[terrain] * self.style.weights[terrain]
+            weight += NEW_RESOURCE_BONUS if making[terrain] == 0 else 0.0
             value += pips * weight
             making[terrain] += PIPS[number]
         value += self._harbor_value(state, vertex, making)
@@ -168,20 +195,19 @@ class IslandPlayer:
         moves = legal_moves(state)
         if self.skill.slip and self.rng.random() < self.skill.slip:
             return self._slip(moves)
-        for choice in (
-            self._build_town,
-            self._build_village,
-            self._play_chart,
-            self._build_trail,
-            self._buy_chart,
-            self._trade_with_bank,
-            self._offer_trade,
-            self._shed_cards,
-        ):
+        for choice in self._build_order():
             move = choice(state, moves)
             if move is not None:
                 return move
         return ("end",)
+
+    def _build_order(self) -> tuple:
+        """What to try, in order. Towns and villages come first for everyone; the style moves the rest."""
+        first = (self._build_town, self._build_village, self._play_chart)
+        last = (self._trade_with_bank, self._offer_trade, self._shed_cards)
+        if self.style.chart_first:
+            return (*first, self._buy_chart, self._build_trail, *last)
+        return (*first, self._build_trail, self._buy_chart, *last)
 
     def _shed_cards(self, state: State, moves: list[Move]) -> Move | None:
         """Over 7 cards at the end of a turn: turn some into a chart, or trade 4 into 1."""
@@ -225,6 +251,8 @@ class IslandPlayer:
         if not edges:
             return None
         player = state.current
+        if self.style.trail_first:
+            return self._roadhog_trail(state, edges)
         goal = self.goal(state)
         has_spot = bool(village_spots(state, player))
         spare = covers(subtract(state.hands[player], TRAIL_COST), _cost_of(goal))
@@ -237,6 +265,17 @@ class IslandPlayer:
         if chasing_award:
             return ("trail", max(edges, key=lambda e: self._trail_growth(state, player, e)))
         return None
+
+    def _roadhog_trail(self, state: State, edges: list[int]) -> Move:
+        """Always lay one: the side that lengthens the longest trail most, then the one leading to the best spot."""
+        player = state.current
+        return (
+            "trail",
+            max(
+                edges,
+                key=lambda e: (self._trail_growth(state, player, e), self._trail_promise(state, player, e)),
+            ),
+        )
 
     def _trail_award_in_reach(self, state: State) -> bool:
         """Late in the game, the longest-trail award is 2 points a trail or two away."""
@@ -257,6 +296,8 @@ class IslandPlayer:
             return None
         hand = state.hands[state.current]
         goal = self.goal(state)
+        if self.style.chart_first:
+            return ("buy",)
         if goal == "chart" or covers(subtract(hand, CHART_COST), _cost_of(goal)) or sum(hand) > 8:
             return ("buy",)
         return None
@@ -281,6 +322,8 @@ class IslandPlayer:
             options.append("trail")
         if not options:
             return "chart"
+        if self.style.town_first and "town" in options:
+            return "town"
         if not self.skill.plans:
             return options[0]
         hand = state.hands[player]
@@ -297,6 +340,8 @@ class IslandPlayer:
         player = state.current
         if not self.skill.plays_charts or state.played_chart or not state.charts[player][CAPTAIN]:
             return False
+        if self.style.storm_hunter:
+            return True
         shape = board(state)
         storm_on_me = any(state.owner[v] == player for v in shape.hex_vertices[state.storm])
         held = state.captains[state.fleet_holder] if state.fleet_holder != -1 else FLEET_MIN - 1
@@ -438,6 +483,8 @@ class IslandPlayer:
         _, _, terrain, number = state.hexes[tile]
         pips = PIPS[number] if terrain != LAGOON else 0
         value = 0.0
+        hunt = 1.0 if self.style.storm_hunter else 0.0
+        lean = 0.3 + 0.7 * hunt  # how much a rival's points sharpen the aim
         for v in shape.hex_vertices[tile]:
             who = state.owner[v]
             if who == -1:
@@ -446,9 +493,9 @@ class IslandPlayer:
             if who == state.current:
                 value -= 3 * pips * size
             else:
-                value += pips * size * (1 + 0.3 * public_points(state, who))
+                value += pips * size * (1 + lean * public_points(state, who))
         if victim != -1:
-            value += 0.5 * sum(state.hands[victim]) + 0.5 * public_points(state, victim)
+            value += (0.5 + hunt) * sum(state.hands[victim]) + (0.5 + 2 * hunt) * public_points(state, victim)
         return value
 
     def _free_trail(self, state: State) -> Move:

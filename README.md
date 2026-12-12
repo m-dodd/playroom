@@ -12,6 +12,7 @@ effects and a sticker book.
 | 🚪 **Number Doors** | A dice game for adding up: roll two dice, open doors that add up to the roll, lowest total of closed doors wins. |
 | 🔢 **Number Pairs** | A memory game with number facts: turn over two cards, keep a sum and its answer (3 + 4 and 7). Most pairs wins. |
 | 🦊 **Fox and Geese** | One fox against thirteen geese. The geese try to trap the fox; the fox tries to catch them, or hold out until sunset. |
+| 💡 **Spark Valley** | For grown-ups: run an electric company against 2 or 3 computer players. Bid for power stations, buy fuel, wire up towns and light them. |
 | 🏝️ **Saltwind** | For grown-ups: settle an island against 2 or 3 computer players. Roll for resources, build trails, villages and towns, trade, and race to 10 points. |
 
 ## Play
@@ -224,6 +225,34 @@ where the fox can land and ⚠️ on geese in danger; **ways out** counts how ma
 ways the fox can still go (red at 1); **last move**; **turn banner**; **fun
 effects**.
 
+## Spark Valley 💡
+
+A medium-length strategy game, for grown-ups (or a grown-up and a helper): you
+against two or three computer players at the level you pick. A game is 9-12
+rounds, about 30 minutes. An original game in the power-company genre: its own
+map, stations and rules, built for this playroom.
+
+- **The valley**: 30 towns joined by power lines. Each line has a price.
+- **A round**: 1) **auction** power stations (first place picks first; the
+  others outbid, or fold); 2) **buy fuel** (coal, oil, junk, atoms; the price of
+  the next unit rises as the market runs low); 3) **wire** towns (10 each, plus
+  the lines from your nearest town); 4) **pay day**: stations burn fuel to light
+  towns, and you are paid for towns lit. Last place buys fuel and wires first.
+- **Step 2** starts when someone wires 7 towns (or the valley is full): a town
+  holds two companies, and six stations are on sale.
+- **The end**: pay day after someone wires 13 towns (15 with two rivals). The
+  company that lit the most towns wins, then the most money.
+
+Helpers: **prices** on towns you could wire; **best station** stars the buy the
+Dragon likes; **turn banner**; **fun effects**. Hint plays Dragon's move. Undo
+takes back fuel and wiring, never an auction move.
+
+The computer players are rules, not search: they value a station by the towns it
+would let them light and its fuel bill, bid up to that worth, and wire the
+cheapest towns. Lion and Dragon use values found by letting the player play
+itself (hill-climbing win share), a trick worth trying on Saltwind too.
+Ladder: `uv run --project backend spark-ladder --games 600`.
+
 ## Saltwind 🏝️
 
 A longer strategy game, for grown-ups (or a grown-up and a helper): you
@@ -297,6 +326,8 @@ frontend/   Svelte 5 + Vite: src/shared = shared screens and turn logic;
   (or `pockets`; `--all` plays every pairing)
 - Saltwind's ladder (four seats, so its own script):
   `uv run --project backend saltwind-ladder --games 600`
+- Spark Valley's ladder (four seats, so its own script):
+  `uv run --project backend spark-ladder --games 600`
 - Retrain the Pockets net: `uv run --project backend pockets-train --games 30000`
   (about 15 minutes; writes `backend/src/playroom/games/pockets/weights/`)
 - Tests and lint: `cd backend; uv run pytest; uv run ruff check .`

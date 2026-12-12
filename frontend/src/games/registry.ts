@@ -23,6 +23,9 @@ import { OPPONENTS as FOUR_OPPONENTS, STICKERS as FOUR_STICKERS } from './four/o
 import PocketsGame from './pockets/Game.svelte';
 import PocketsHome from './pockets/Home.svelte';
 import { OPPONENTS as POCKETS_OPPONENTS, STICKERS as POCKETS_STICKERS } from './pockets/opponents.svelte';
+import SparkGame from './spark/Game.svelte';
+import SparkHome from './spark/Home.svelte';
+import { OPPONENTS as SPARK_OPPONENTS, STICKERS as SPARK_STICKERS } from './spark/opponents.svelte';
 import SaltwindGame from './saltwind/Game.svelte';
 import SaltwindHome from './saltwind/Home.svelte';
 import { OPPONENTS as SALTWIND_OPPONENTS, STICKERS as SALTWIND_STICKERS } from './saltwind/opponents.svelte';
@@ -116,5 +119,16 @@ export const GAMES: ShelfGame[] = [
     Game: SaltwindGame,
     opponents: SALTWIND_OPPONENTS,
     stickers: SALTWIND_STICKERS,
+  },
+  {
+    key: 'spark',
+    title: 'Spark Valley',
+    icon: '💡',
+    blurb: 'Run an electric company. Bid for power stations, wire towns, light the valley! (for grown-ups)',
+    color: '#ffd24d',
+    Home: SparkHome,
+    Game: SparkGame,
+    opponents: SPARK_OPPONENTS,
+    stickers: SPARK_STICKERS,
   },
 ];

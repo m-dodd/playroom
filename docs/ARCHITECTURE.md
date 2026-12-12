@@ -21,6 +21,7 @@ backend/src/playroom/          Python (FastAPI). Knows the rules and plays the c
     fox_and_geese/             one fox, 13 geese: rules (bitmasks), rule players, definition
 
     saltwind/                  island board, rules for 3-4 seats, rule-based players, its own ladder
+    spark_valley/              valley map, auction + fuel + wiring rules for 3-4 seats, rule-based players, its own ladder
   server.py                    one web server for all games; serves the built frontend
   ladder.py                    playroom-ladder: do the levels really get harder?
 
@@ -91,6 +92,11 @@ small moves a turn (roll, build, trade, end), so:
 - Its screen runs its own turn loop (`games/saltwind/table.svelte.ts`) in place
   of the two-seat `Match`, and reuses the shared menu (`soloOnly`), settings,
   rules pop-up, result card, stickers and stats.
+
+Spark Valley is built the same way (its own turn loop, `is_legal` for bids above
+the listed ones, its own ladder script). Everything on the table is public, so
+nothing is hidden; the dice are replaced by an auction. Its position JSON
+carries the map (`valley`) so the screen needs no geometry of its own.
 
 ## One move, start to finish
 

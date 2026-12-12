@@ -10,8 +10,18 @@ from playroom.games.number_doors.definition import GAME as NUMBER_DOORS
 from playroom.games.number_pairs.definition import GAME as NUMBER_PAIRS
 from playroom.games.pockets.definition import GAME as POCKETS
 from playroom.games.saltwind.definition import GAME as SALTWIND
+from playroom.games.spark_valley.definition import GAME as SPARK_VALLEY
 
 GAMES: dict[str, GameDefinition] = {
     game.key: game
-    for game in (POCKETS, CHECKERS, FOUR_IN_A_ROW, NUMBER_DOORS, NUMBER_PAIRS, FOX_AND_GEESE, SALTWIND)
+    for game in (
+        POCKETS,
+        CHECKERS,
+        FOUR_IN_A_ROW,
+        NUMBER_DOORS,
+        NUMBER_PAIRS,
+        FOX_AND_GEESE,
+        SALTWIND,
+        SPARK_VALLEY,
+    )
 }

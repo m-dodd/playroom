@@ -15,8 +15,8 @@ import { recordGame } from '../../shared/stats.svelte';
 import type { EarnedSticker } from '../../shared/match.svelte';
 import { api, type GameState, type Helpers, type Move, type MoveResult } from './api';
 import { CHARTS, handText, RESOURCES, SEAT_COLORS, total } from './look';
-import { OPPONENTS, STICKERS } from './opponents.svelte';
-import { saveSettings, settings } from './settings.svelte';
+import { levelKey, OPPONENTS, STICKERS, styleByKey } from './opponents.svelte';
+import { type Rival, saveSettings, settings } from './settings.svelte';
 
 /** Pause before each computer move, by speed. Setup and rolls get a little longer. */
 const COMPUTER_PAUSE_MS = { slow: 1100, normal: 650, fast: 250 } as const;
@@ -53,7 +53,10 @@ export class Table {
   rulesOpen = $state(false);
   gameStickers: EarnedSticker[] = $state([]);
 
+  /** The strongest rival: what the status line, the stats and the stickers go by. */
   readonly opponent: Opponent;
+  /** The computer seats (seat 1 first), each an animal level wearing a style. */
+  readonly rivals: Rival[];
   readonly names: string[];
   readonly faces: string[];
   readonly nextUp: Opponent | null;
@@ -63,13 +66,37 @@ export class Table {
   private logId = 0;
 
   constructor(private readonly config: TableConfig) {
-    this.opponent = opponentByLevel(OPPONENTS, settings.level);
+    const count = settings.opponents;
+    this.rivals = settings.mixed
+      ? settings.rivals.slice(0, count)
+      : Array.from({ length: count }, () => ({ level: settings.level, style: settings.style }));
+    const looks = this.rivals.map((rival) => opponentByLevel(OPPONENTS, rival.level));
+    const ladderIndex = (o: Opponent) => OPPONENTS.findIndex((x) => x.level === o.level);
+    this.opponent = looks.reduce((top, o) => (ladderIndex(o) > ladderIndex(top) ? o : top));
     const you = seatLook(0, 'You');
-    const animal = this.opponent.name;
-    this.names = [you.name, animal, `${animal} II`, `${animal} III`];
-    this.faces = [you.face, this.opponent.face, this.opponent.face, this.opponent.face];
-    this.nextUp = nextOpponent(OPPONENTS, settings.level);
+    this.names = [you.name, ...this.rivalNames(looks)];
+    this.faces = [you.face, ...looks.map((o) => o.face)];
+    // "Next opponent" only makes sense when the whole table is one animal.
+    this.nextUp = settings.mixed ? null : nextOpponent(OPPONENTS, settings.level);
     this.sleep = pausableSleep(() => config.isPaused() || this.settingsOpen || this.rulesOpen);
+  }
+
+  /** "Lion", "Lion 🏗️" for a styled one, and II / III for a repeat of the same. */
+  private rivalNames(looks: Opponent[]): string[] {
+    const seen = new Map<string, number>();
+    return this.rivals.map((rival, i) => {
+      const style = styleByKey(rival.style);
+      const base = rival.style === 'balanced' ? looks[i].name : `${looks[i].name} ${style.icon}`;
+      const times = (seen.get(base) ?? 0) + 1;
+      seen.set(base, times);
+      return times === 1 ? base : `${base} ${'I'.repeat(times)}`;
+    });
+  }
+
+  /** The level key the server wants for a computer seat. */
+  private levelOf(seat: number): string {
+    const rival = this.rivals[seat - 1] ?? this.rivals[0];
+    return levelKey(rival.level, rival.style);
   }
 
   get seats(): number {
@@ -107,7 +134,9 @@ export class Table {
     const first =
       settings.starter === 'me' ? 0 : settings.starter === 'them' ? 1 : Math.floor(Math.random() * seats);
     this.state = await api.newGame({ opponents: settings.opponents, shape: settings.shape, first_player: first });
-    this.config.onStatus(`vs ${this.opponent.face} ${this.opponent.name} x${settings.opponents}`);
+    this.config.onStatus(
+      settings.mixed ? 'vs a mixed table' : `vs ${this.opponent.face} ${this.names[1]} x${settings.opponents}`,
+    );
     this.say(first, `${this.who(first)} ${first === 0 ? 'place' : 'places'} first. Settle the island!`);
     await this.next(this.gameId);
   }
@@ -164,7 +193,7 @@ export class Table {
     const phase = this.state.phase;
     const pace = phase === 'answer' ? 0.4 : phase.startsWith('setup') ? 1.4 : 1;
     const pause = COMPUTER_PAUSE_MS[settings.speed] * pace;
-    const [move] = await Promise.all([api.computer(this.state, settings.level), this.sleep(pause)]);
+    const [move] = await Promise.all([api.computer(this.state, this.levelOf(this.state.to_move)), this.sleep(pause)]);
     this.thinking = false;
     if (id !== this.gameId) return;
     await this.play(move, id);
@@ -326,10 +355,10 @@ export class Table {
     this.config.onStatus(null);
     const youWon = state.winner === 0;
     // Stats count two seats: you, and "the computer" at this level (any rival's win is its win).
-    recordGame({ game: 'saltwind', owners: [players.seats[0], null], vsComputer: true, level: settings.level,
+    recordGame({ game: 'saltwind', owners: [players.seats[0], null], vsComputer: true, level: this.opponent.level,
       winner: youWon ? 0 : 1 });
     if (youWon) {
-      this.earn(`beat-${settings.level}`, true);
+      if (!settings.mixed) this.earn(`beat-${settings.level}`, true);
       const towns = state.owner.filter((owner, v) => owner === 0 && state.town[v]).length;
       if (towns === 4) this.earn('ten-towns', true);
       sound.win();

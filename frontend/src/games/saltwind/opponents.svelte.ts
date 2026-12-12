@@ -17,6 +17,26 @@ export const OPPONENTS = ladder([
   ['dragon', 'Everything Lion does, and haggles harder.'],
 ]);
 
+// Personalities. Any animal can wear any of them; keys match the backend's styles.
+export interface Style {
+  key: string;
+  icon: string;
+  name: string;
+  blurb: string;
+}
+export const STYLES: Style[] = [
+  { key: 'balanced', icon: '⚖️', name: 'Balanced', blurb: 'No favourites: builds whatever is nearest.' },
+  { key: 'builder', icon: '🏗️', name: 'Builder', blurb: 'Races for towns. Loves grain and stone.' },
+  { key: 'roadhog', icon: '🛤️', name: 'Roadhog', blurb: 'Lays trails everywhere and fights for the longest one.' },
+  { key: 'hoarder', icon: '📜', name: 'Hoarder', blurb: 'Buys charts all game, hunting treasure and tricks.' },
+  { key: 'pest', icon: '⛈️', name: 'Pest', blurb: 'Buys captains and sends the storm at whoever is ahead.' },
+];
+
+export const styleByKey = (key: string): Style => STYLES.find((s) => s.key === key) ?? STYLES[0];
+
+/** The key the backend wants: "lion", or "lion:builder". */
+export const levelKey = (level: string, style: string) => (style === 'balanced' ? level : `${level}:${style}`);
+
 export const STICKERS = createStickerBook('Saltwind stickers', 'saltwind-stickers', [
   ...beatStickers(OPPONENTS),
   { key: 'first-town', face: '🏰', name: 'Town Builder', how: 'Build a town' },

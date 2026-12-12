@@ -5,6 +5,12 @@ import { persistedSettings, type Speed } from '../../shared/settings.svelte';
 
 export type Shape = 'wild' | 'round';
 
+/** One computer seat when the table is mixed: an animal level and a style. */
+export interface Rival {
+  level: string;
+  style: string;
+}
+
 export interface SaltwindSettings {
   players: 1 | 2; // always 1: you against the computer (the menu wants the field)
   level: string;
@@ -13,6 +19,9 @@ export interface SaltwindSettings {
   muted: boolean;
   opponents: 2 | 3;
   shape: Shape;
+  style: string; // every rival's personality, unless the table is mixed
+  mixed: boolean; // pick each rival yourself
+  rivals: Rival[]; // used when mixed: one per possible rival seat
   // Helpers
   showSpots: boolean; // star the best open village spots
   showPips: boolean; // dots under each number: how often it rolls
@@ -31,6 +40,13 @@ export const { settings, save: saveSettings } = persistedSettings<SaltwindSettin
     muted: false,
     opponents: 3,
     shape: 'wild',
+    style: 'balanced',
+    mixed: false,
+    rivals: [
+      { level: 'fox', style: 'builder' },
+      { level: 'owl', style: 'roadhog' },
+      { level: 'lion', style: 'pest' },
+    ],
     showSpots: true,
     showPips: true,
     showOdds: false,

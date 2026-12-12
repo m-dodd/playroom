@@ -158,6 +158,13 @@
   {#if position}
     <div class="table">
       <div class="board-wrap">
+        <div class="prompt">
+          {#if prompt}<span class="say" style="--seat:{SEAT_COLORS[rivalTurn ?? 0]}">{prompt}</span>{/if}
+          {#if table.hinted && canAct}
+            <button class="big" onclick={() => table.hinted && table.pick(table.hinted)}>Do it 👍</button>
+            <button class="pill" onclick={() => (table.hinted = null)} title="Hide the hint">✖</button>
+          {/if}
+        </div>
         <div class="board" style="--turn:{position.is_over ? 'transparent' : SEAT_COLORS[position.to_move]}">
           <Board state={position} targets={towns} costs={position.wiring} showCosts={settings.showCosts}
                  hinted={hintedTown} fresh={freshTown} {ontown} />
@@ -172,13 +179,6 @@
             </div>
           {/key}
         {/if}
-        <div class="prompt">
-          {#if prompt}<span class="say" style="--seat:{SEAT_COLORS[rivalTurn ?? 0]}">{prompt}</span>{/if}
-          {#if table.hinted && canAct}
-            <button class="big" onclick={() => table.hinted && table.pick(table.hinted)}>Do it 👍</button>
-            <button class="pill" onclick={() => (table.hinted = null)} title="Hide the hint">✖</button>
-          {/if}
-        </div>
       </div>
 
       <aside>
@@ -324,8 +324,8 @@
     position: relative;
   }
   .board {
-    height: calc(100vh - 210px);
-    min-height: 420px;
+    height: calc(100vh - 262px);
+    min-height: 400px;
     filter: drop-shadow(0 0 10px var(--turn));
     transition: filter 0.4s;
   }
@@ -401,10 +401,8 @@
     padding-left: 8px;
   }
   .prompt {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 12px;
+    min-height: 42px;
+    margin-bottom: 6px;
     display: flex;
     gap: 10px;
     align-items: center;

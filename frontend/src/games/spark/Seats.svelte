@@ -26,13 +26,13 @@
         <span class="name">{names[seat]}</span>
         {#if state.to_move === seat && thinking}<span class="dots">...</span>{/if}
         {#if state.phase === 'auction' && state.done[seat]}<span title="Done with the auction this round">✅</span>{/if}
+        <span class="facts">
+          <span title="Money">💰 {state.money[seat]}</span>
+          <span title="Towns wired">🏘️ {summary.towns}</span>
+          <span title="Towns its stations could light, at most">💡 {summary.capacity}</span>
+          <span title="Fuel in storage">⛽ {totalUnits(state.fuel[seat])}</span>
+        </span>
         <span class="place" title="Place in this round's order">#{place(seat)}</span>
-      </div>
-      <div class="facts">
-        <span title="Money">💰 {state.money[seat]}</span>
-        <span title="Towns wired">🏘️ {summary.towns}</span>
-        <span title="Towns its stations could light, at most">💡 {summary.capacity}</span>
-        <span title="Fuel in storage">⛽ {totalUnits(state.fuel[seat])}</span>
       </div>
       <div class="stations">
         {#each state.stations[seat] as number (number)}
@@ -52,7 +52,7 @@
   .seat {
     background: #fff;
     border-radius: 14px;
-    padding: 6px 10px;
+    padding: 4px 10px;
     border-left: 8px solid var(--seat);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     transition: box-shadow 0.3s;
@@ -70,16 +70,15 @@
     font-size: 24px;
   }
   .place {
-    margin-left: auto;
     font-size: 13px;
     opacity: 0.7;
   }
   .facts {
     display: flex;
-    gap: 10px;
+    gap: 8px;
+    margin-left: auto;
     font-weight: 700;
-    font-size: 14px;
-    padding: 2px 0 4px;
+    font-size: 13px;
   }
   .stations {
     display: flex;

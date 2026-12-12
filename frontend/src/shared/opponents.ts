@@ -21,6 +21,7 @@ export const ANIMALS: Record<string, Animal> = {
   owl: { face: '🦉', name: 'Owl', sticker: 'Wise Owl' },
   lion: { face: '🦁', name: 'Lion', sticker: 'Lion Tamer' },
   dragon: { face: '🐉', name: 'Dragon', sticker: 'Dragon Slayer' },
+  clippy: { face: '📎', name: 'Clippy', sticker: 'Clipped Clippy' }, // a learned player: only Spark Valley has him so far
 };
 
 export interface Opponent extends Animal {

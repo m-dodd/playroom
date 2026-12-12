@@ -190,3 +190,35 @@ def test_the_server_describes_what_a_move_did():
     spark = GAMES["spark"]
     result = spark.describe_move(game(), ("pick", 6))
     assert result["picked"] == 6 and result["state"]["station"] == 6
+
+
+# ---------------------------------------------------------------- Clippy (the learned player)
+
+
+def test_clippy_only_makes_legal_moves_and_the_numpy_net_round_trips(tmp_path):
+    from playroom.games.spark_valley.clippy import ClippyPlayer, Net
+    from playroom.games.spark_valley.players import SKILLS, GridPlayer
+    from playroom.games.spark_valley.rules import is_legal
+
+    net = Net.fresh(seed=3)
+    net.save(tmp_path / "net.npz")
+    again = Net.load(tmp_path / "net.npz")
+    state = new_game(4, 0, seed=4)
+    seats = [
+        ClippyPlayer(again, explore=(s == 0), seed=s) if s < 2 else GridPlayer(SKILLS["fox"], seed=s)
+        for s in range(4)
+    ]
+    for _ in range(5000):
+        if state.winner is not None:
+            break
+        move = seats[state.to_move].choose(state)
+        assert is_legal(state, move), (state.phase, move)
+        state = play(state, move)[0]
+    assert state.winner is not None
+
+
+def test_the_shipped_clippy_is_a_level():
+    from playroom.games import GAMES
+
+    level = GAMES["spark"].level("clippy")
+    assert level.build().choose(new_game(4, 0, seed=1)) in legal_moves(new_game(4, 0, seed=1))

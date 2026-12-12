@@ -12,6 +12,7 @@ from dataclasses import MISSING, fields
 
 from playroom.core.game import GameDefinition, Level
 from playroom.games.spark_valley.board import TOWNS, VALLEY, region_of
+from playroom.games.spark_valley.clippy import clippy
 from playroom.games.spark_valley.players import SKILLS, GridPlayer
 from playroom.games.spark_valley.rules import (
     FUEL_KINDS,
@@ -50,6 +51,9 @@ LEVELS = [
         ("lion", "values towns lit highly; outbids the leader; spends spare cash at once"),
         ("dragon", "Lion, tuned by self-play: counts fuel bills, bids a little above worth"),
     )
+] + [
+    # Not an animal: a neural net trained by playing itself (clippy.py, clippy_train.py).
+    Level("clippy", "a neural net that learned the game by playing itself", clippy),
 ]
 
 _TUPLE_FIELDS = {

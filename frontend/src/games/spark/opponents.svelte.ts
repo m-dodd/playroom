@@ -15,6 +15,7 @@ export const OPPONENTS = ladder([
   ['owl', 'Plans its wires so the next towns are cheap too.'],
   ['lion', 'Knows what a lit town is worth. Outbids the leader.'],
   ['dragon', 'Lion, trained by playing itself. Counts every fuel bill.'],
+  ['clippy', 'A robot brain that taught itself by playing thousands of games. It has no rules, only practice.'],
 ]);
 
 export const STICKERS = createStickerBook('Spark Valley stickers', 'spark-stickers', [

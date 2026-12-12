@@ -253,6 +253,14 @@ cheapest towns. Lion and Dragon use values found by letting the player play
 itself (hill-climbing win share), a trick worth trying on Saltwind too.
 Ladder: `uv run --project backend spark-ladder --games 600`.
 
+**Clippy 📎** is the tenth opponent and the odd one out: no rules at all. A small
+neural net (`games/spark_valley/clippy_model.py`: plain linear + ReLU layers,
+written in PyTorch so it is easy to read) scores every legal move from plain
+facts (what a station burns, what a town costs, how much money he has). He
+learned by playing thousands of games against himself and the animals, using PPO
+(`clippy_train.py`, run with `uv run --project backend --extra train clippy-train`).
+The game plays him with a numpy copy of the weights, so the server doesn't need torch.
+
 ## Saltwind 🏝️
 
 A longer strategy game, for grown-ups (or a grown-up and a helper): you

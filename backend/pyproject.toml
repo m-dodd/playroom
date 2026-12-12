@@ -15,10 +15,14 @@ playroom = "playroom.server:main"
 playroom-ladder = "playroom.ladder:main"
 pockets-train = "playroom.games.pockets.train:main"
 saltwind-ladder = "playroom.games.saltwind.ladder:main"
+saltwind-clippy-train = "playroom.games.saltwind.clippy.train:main"
 spark-ladder = "playroom.games.spark_valley.ladder:main"
+clippy-train = "playroom.games.spark_valley.clippy_train:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
+# Only for training Clippy (the shipped player is numpy). uv sync --group train
+train = ["torch>=2.4"]
 
 [build-system]
 requires = ["hatchling"]

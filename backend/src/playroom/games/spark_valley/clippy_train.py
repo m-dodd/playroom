@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 
 from playroom.games.spark_valley.clippy import (
+    HIDDEN_DIMS,
     STATE_DIM,
     WEIGHTS_PATH,
     ClippyPlayer,
@@ -199,13 +200,17 @@ def main() -> None:
     parser.add_argument("--eval-games", type=int, default=240)
     parser.add_argument("--resume", action="store_true", help="start from the saved weights")
     parser.add_argument("--save-to", default=str(WEIGHTS_PATH))
+    parser.add_argument(
+        "--hidden", default=",".join(map(str, HIDDEN_DIMS)), help="layer sizes, e.g. 128,128,128"
+    )
+    parser.add_argument("--updates", type=int, help="stop after this many updates (instead of --minutes)")
     args = parser.parse_args()
 
     import torch
 
     torch.set_num_threads(2)
     torch.manual_seed(1)
-    brain = ClippyBrain()
+    brain = ClippyBrain(tuple(int(size) for size in args.hidden.split(",")))
     if args.resume:
         brain.load_numpy_net(Net.load())
     optimiser = torch.optim.Adam(brain.parameters(), lr=LEARNING_RATE)
@@ -213,7 +218,7 @@ def main() -> None:
     best = -1.0
     update = 0
     with ProcessPoolExecutor(WORKERS) as pool:
-        while time.time() - started < args.minutes * 60:
+        while update < args.updates if args.updates else time.time() - started < args.minutes * 60:
             update += 1
             net = brain.to_numpy_net()
             seed = 1_000_000 + update * WORKERS * GAMES_PER_WORKER

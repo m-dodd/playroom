@@ -39,9 +39,9 @@ OUTPUT_START_SCALE = 0.05  # begin with nearly equal scores, so early play is cl
 class ClippyBrain(nn.Module):
     """The move scorer and the position critic, together."""
 
-    def __init__(self) -> None:
+    def __init__(self, hidden: tuple[int, ...] = HIDDEN_DIMS) -> None:
         super().__init__()
-        sizes = (INPUT_DIM, *HIDDEN_DIMS)
+        sizes = (INPUT_DIM, *hidden)
         layers: list[nn.Module] = []
         for inputs, outputs in pairwise(sizes):
             layers += [nn.Linear(inputs, outputs), nn.ReLU()]

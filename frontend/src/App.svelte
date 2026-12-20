@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { GAMES } from './games/registry';
+  import { BUCKETS, GAMES, type GameBucket } from './games/registry';
   import PlayersPage from './shared/PlayersPage.svelte';
   import SeatPicker from './shared/SeatPicker.svelte';
   import Session from './shared/Session.svelte';
@@ -11,6 +11,14 @@
   let opened: string[] = $state([]); // games opened so far: their sessions stay mounted
   let waiting: Record<string, string | null> = $state({}); // a game in progress, per game
   let showPlayers = $state(false);
+  let activeBucket: GameBucket | null = $state(null);
+
+  let selectedBucket = $derived(BUCKETS.find((b) => b.key === activeBucket) ?? null);
+  let bucketGames = $derived(activeBucket ? GAMES.filter((g) => g.bucket === activeBucket) : []);
+
+  function bucketHasWaiting(key: GameBucket) {
+    return GAMES.some((g) => g.bucket === key && waiting[g.key]);
+  }
 
   function open(key: string) {
     if (!opened.includes(key)) opened = [...opened, key];
@@ -39,19 +47,58 @@
         <button class="pill stats" onclick={() => (showPlayers = true)}>📊 Players and stats</button>
       </section>
     </header>
-    <p class="pick">Pick a game!</p>
-    <div class="games">
-      {#each GAMES as game (game.key)}
-        <button class="game" style="--color:{game.color}" onclick={() => open(game.key)}>
-          {#if waiting[game.key]}<span class="waiting">▶ Game waiting</span>{/if}
-          <span class="icon">{game.icon}</span>
-          <span class="words">
-            <span class="title">{game.title}</span>
-            <span class="blurb">{game.blurb}</span>
-          </span>
+    {#if selectedBucket === null}
+      <p class="pick">Pick a shelf!</p>
+      <div class="bucket-cards">
+        {#each BUCKETS as bucket (bucket.key)}
+          {@const gamesInBucket = GAMES.filter((g) => g.bucket === bucket.key)}
+          <button
+            class="game bucket-card"
+            style="--color:{bucket.color}"
+            onclick={() => (activeBucket = bucket.key)}
+          >
+            {#if bucketHasWaiting(bucket.key)}<span class="waiting">▶ Game waiting</span>{/if}
+            <span class="icon">{bucket.icon}</span>
+            <span class="words">
+              <span class="title">{bucket.label}</span>
+              <span class="blurb">{bucket.blurb}</span>
+              <span class="preview-icons" aria-hidden="true">
+                {#each gamesInBucket as g (g.key)}
+                  <span>{g.icon}</span>
+                {/each}
+              </span>
+            </span>
+          </button>
+        {/each}
+      </div>
+    {:else}
+      <nav class="buckets" aria-label="Game categories">
+        <button class="bucket-tab back" onclick={() => (activeBucket = null)}>
+          ◀ Shelves
         </button>
-      {/each}
-    </div>
+        {#each BUCKETS as bucket (bucket.key)}
+          <button
+            class="bucket-tab"
+            class:active={activeBucket === bucket.key}
+            onclick={() => (activeBucket = bucket.key)}
+          >
+            {bucket.icon} {bucket.label}
+          </button>
+        {/each}
+      </nav>
+      <div class="games">
+        {#each bucketGames as game (game.key)}
+          <button class="game" style="--color:{game.color}" onclick={() => open(game.key)}>
+            {#if waiting[game.key]}<span class="waiting">▶ Game waiting</span>{/if}
+            <span class="icon">{game.icon}</span>
+            <span class="words">
+              <span class="title">{game.title}</span>
+              <span class="blurb">{game.blurb}</span>
+            </span>
+          </button>
+        {/each}
+      </div>
+    {/if}
   </main>
 {/if}
 
@@ -108,11 +155,57 @@
   .stats {
     margin-top: 8px;
   }
-  .games {
+  .bucket-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px 28px;
+    width: min(100%, 1140px);
+    margin-top: 8px;
+  }
+  .bucket-card {
+    padding: 30px 24px;
+  }
+  .preview-icons {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 28px;
+    line-height: 1;
+  }
+  .buckets {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 8px 0 18px;
+  }
+  .bucket-tab {
+    padding: 8px 18px;
+    border-radius: 999px;
+    border: 4px solid #fff;
+    background: rgba(255, 255, 255, 0.7);
+    color: #3d2a5c;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(61, 42, 92, 0.25);
+    transition: transform 0.12s, background 0.12s;
+  }
+  .bucket-tab:hover {
+    transform: translateY(-2px);
+    background: #fff;
+  }
+  .bucket-tab.active {
+    background: #3d2a5c;
+    color: #fff;
+    box-shadow: 0 4px 0 rgba(61, 42, 92, 0.45);
+  }
+  .games {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 22px 26px;
-    width: min(100%, 1260px);
+    width: min(100%, 1040px);
   }
   .game {
     position: relative;

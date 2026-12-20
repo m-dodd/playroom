@@ -17,16 +17,46 @@ effects and a sticker book.
 | 💡 **Spark Valley** | For grown-ups: run an electric company against 2 or 3 computer players. Bid for power stations, buy fuel, wire up towns and light them. |
 | 🏝️ **Saltwind** | For grown-ups: settle an island against 2 or 3 computer players. Roll for resources, build trails, villages and towns, trade, and race to 10 points. |
 
-## Play
+## Quick Start
 
-**Windows:** double-click `Playroom.bat`.
-**Mac/Linux:** run `./start.sh`.
+Everything runs locally in your browser—no accounts, no cloud, nothing leaves your computer.
 
-The first start builds the games (about a minute). After that it opens straight
-into your browser at http://127.0.0.1:8765. Pick a game from the shelf. Close
-the black window to stop.
+### 1. Prerequisites
 
-You need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) installed.
+You only need **two** tools (you do **not** need to install Python—`uv` downloads and manages Python automatically):
+
+- **[uv](https://docs.astral.sh/uv/getting-started/installation/)** (runs the Python backend)
+  - **Windows (PowerShell):** `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+  - **Mac / Linux:** `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **[Node.js](https://nodejs.org/)** (builds the frontend the first time) — install the LTS version.
+
+### 2. Get the repo & run
+
+```bash
+git clone https://github.com/m-dodd/playroom.git
+cd playroom
+```
+
+- **Windows:** double-click `Playroom.bat`
+- **Mac / Linux:** run `./start.sh`
+
+The first launch installs packages and builds the games (about a minute). After that, it opens straight into your browser at **http://127.0.0.1:8765**. Close the terminal window to stop.
+
+### 3. Getting updates later
+
+After pulling new changes:
+
+```bash
+git pull
+```
+
+If frontend files changed, rebuild once (or delete `frontend/dist` and re-run `Playroom.bat` / `./start.sh`):
+
+```bash
+cd frontend && npm install && npm run build
+```
+
+## How It Works
 
 The board games have the same buttons: Menu, New game, Undo, Hint (shows the move the
 Dragon would play), ⚙️ Settings, ❓ Rules (how to play, mid-game; the computer

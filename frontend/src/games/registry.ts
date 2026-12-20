@@ -36,12 +36,39 @@ import MunchyGame from './munchy/Game.svelte';
 import MunchyHome from './munchy/Home.svelte';
 import { book as munchyBook } from './munchy/store.svelte';
 
+export type GameBucket = 'strategy' | 'learning' | 'adult';
+
+export const BUCKETS: { key: GameBucket; label: string; icon: string; blurb: string; color: string }[] = [
+  {
+    key: 'strategy',
+    label: 'Strategy',
+    icon: '♟️',
+    blurb: 'Classic board games against the animal ladder.',
+    color: '#ff9b7b',
+  },
+  {
+    key: 'learning',
+    label: 'Learning',
+    icon: '📚',
+    blurb: 'Letters, numbers, memory and typing fun!',
+    color: '#9ee09e',
+  },
+  {
+    key: 'adult',
+    label: 'Grown-ups',
+    icon: '🌟',
+    blurb: 'Bigger strategy games for older players.',
+    color: '#7cc9f0',
+  },
+];
+
 export interface ShelfGame {
   key: string; // same as the backend's GameDefinition.key for board games
   title: string;
   icon: string;
   blurb: string;
   color: string; // the card's colour on the shelf
+  bucket: GameBucket;
   Home: Component<HomeProps>;
   Game: Component<GameProps>;
   opponents: Opponent[]; // for the players page
@@ -55,6 +82,7 @@ export const GAMES: ShelfGame[] = [
     icon: '🪨',
     blurb: 'Sow your rocks around the board. Free turns, sneaky steals!',
     color: '#f4b860',
+    bucket: 'strategy',
     Home: PocketsHome,
     Game: PocketsGame,
     opponents: POCKETS_OPPONENTS,
@@ -66,6 +94,7 @@ export const GAMES: ShelfGame[] = [
     icon: '👑',
     blurb: 'Jump the other pieces and race to get a king!',
     color: '#ff7b7b',
+    bucket: 'strategy',
     Home: CheckersHome,
     Game: CheckersGame,
     opponents: CHECKERS_OPPONENTS,
@@ -77,6 +106,7 @@ export const GAMES: ShelfGame[] = [
     icon: '🔴',
     blurb: 'Drop your discs. Get four in a line, and block theirs!',
     color: '#7bb8ff',
+    bucket: 'strategy',
     Home: FourHome,
     Game: FourGame,
     opponents: FOUR_OPPONENTS,
@@ -88,6 +118,7 @@ export const GAMES: ShelfGame[] = [
     icon: '🚪',
     blurb: 'Roll the dice and open doors that add up. Lowest score wins!',
     color: '#8fd694',
+    bucket: 'learning',
     Home: DoorsHome,
     Game: DoorsGame,
     opponents: DOORS_OPPONENTS,
@@ -99,6 +130,7 @@ export const GAMES: ShelfGame[] = [
     icon: '🔢',
     blurb: 'Turn over two cards. Find a sum and its answer!',
     color: '#c9a7ff',
+    bucket: 'learning',
     Home: PairsHome,
     Game: PairsGame,
     opponents: PAIRS_OPPONENTS,
@@ -110,6 +142,7 @@ export const GAMES: ShelfGame[] = [
     icon: '🦊',
     blurb: 'One fox, thirteen geese. Catch them, or trap the fox!',
     color: '#ffa86b',
+    bucket: 'strategy',
     Home: FoxHome,
     Game: FoxGame,
     opponents: FOX_OPPONENTS,
@@ -121,6 +154,7 @@ export const GAMES: ShelfGame[] = [
     icon: '🍪',
     blurb: 'Feed Munchy letter and number cookies! Munchy talks, so no reading needed.',
     color: '#c3a6ff',
+    bucket: 'learning',
     Home: MunchyHome,
     Game: MunchyGame,
     opponents: [],
@@ -132,6 +166,7 @@ export const GAMES: ShelfGame[] = [
     icon: '🐝',
     blurb: 'Find the keys, grow flowers and earn typing badges!',
     color: '#81dfc3',
+    bucket: 'learning',
     Home: TypingHome,
     Game: TypingGame,
     opponents: [],
@@ -141,8 +176,9 @@ export const GAMES: ShelfGame[] = [
     key: 'saltwind',
     title: 'Saltwind',
     icon: '🏝️',
-    blurb: 'Settle an island. Trade, build and race to 10 points! (for grown-ups)',
+    blurb: 'Settle an island. Trade, build and race to 10 points!',
     color: '#5ec4e6',
+    bucket: 'adult',
     Home: SaltwindHome,
     Game: SaltwindGame,
     opponents: SALTWIND_OPPONENTS,
@@ -152,8 +188,9 @@ export const GAMES: ShelfGame[] = [
     key: 'spark',
     title: 'Spark Valley',
     icon: '💡',
-    blurb: 'Run an electric company. Bid for power stations, wire towns, light the valley! (for grown-ups)',
+    blurb: 'Run an electric company. Bid for power stations, wire towns, light the valley!',
     color: '#ffd24d',
+    bucket: 'adult',
     Home: SparkHome,
     Game: SparkGame,
     opponents: SPARK_OPPONENTS,

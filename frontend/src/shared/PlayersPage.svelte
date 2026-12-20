@@ -15,7 +15,9 @@
 <script lang="ts">
   import ProfileEditor from './ProfileEditor.svelte';
   import { players, profileById, type Profile } from './profiles.svelte';
-  import { played, statsFor, type Tally } from './stats.svelte';
+  import { played, statsFor, trailFor, typingStats, type Tally } from './stats.svelte';
+  import { progressFor } from '../games/munchy/store.svelte';
+  import { summary } from '../games/munchy/learn';
   import { GUEST } from './stickers.svelte';
 
   // Every player's results: for each game, wins and losses, best streak,
@@ -68,9 +70,32 @@
     <div class="games">
       {#each games as game (game.key)}
         {@const stats = statsFor(shown.id, game.key)}
+        {@const typing = game.key === 'typing' && typingStats(shown.id)}
         <section class="game">
           <h2>{game.icon} {game.title}</h2>
-          {#if !stats}
+          {#if typing}
+            <div class="numbers">
+              <div><b>{typing.rounds}</b>rounds</div>
+              <div><b>{typing.keys}</b>🌷 keys typed</div>
+              <div><b>{typing.bestStreak}</b>⭐ best in a row</div>
+              <div><b>{trailFor(shown.id).stars.length}</b>🗺️ map stops</div>
+              {#if typing.bestWpm}<div><b>{typing.bestWpm}</b>best words/min</div>{/if}
+            </div>
+          {:else if game.key === 'munchy'}
+            {@const progress = progressFor(shown.id)}
+            {@const learned = summary(progress)}
+            {#if progress.rounds}
+              <div class="numbers">
+                <div><b>{progress.rounds}</b>🍪 snack times</div>
+                <div><b>{learned.upper}/26</b>big letters</div>
+                <div><b>{learned.lower}/26</b>little letters</div>
+                <div><b>{learned.numbers}/21</b>numbers</div>
+                <div><b>{learned.words}</b>words</div>
+              </div>
+            {:else}
+              <p class="none">Not played yet.</p>
+            {/if}
+          {:else if !stats}
             <p class="none">Not played yet.</p>
           {:else}
             <div class="numbers">
@@ -82,7 +107,7 @@
             </div>
           {/if}
           <p class="sticker-count">
-            ⭐ Stickers: <b>{game.stickers.count(shown.id)} / {game.stickers.stickers.length}</b>
+            ⭐ {game.key === 'typing' ? 'Badges' : 'Stickers'}: <b>{game.stickers.count(shown.id)} / {game.stickers.stickers.length}</b>
           </p>
 
           {#if stats}

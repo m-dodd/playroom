@@ -1,6 +1,6 @@
 # Playroom 🧸
 
-Board games for kids, for one or two players. Every game has computer opponents
+Games for kids, for one or two players. The board games have computer opponents
 on a nine-step ladder from Chick to Dragon, helpers that teach the tricks, fun
 effects and a sticker book.
 
@@ -12,6 +12,8 @@ effects and a sticker book.
 | 🚪 **Number Doors** | A dice game for adding up: roll two dice, open doors that add up to the roll, lowest total of closed doors wins. |
 | 🔢 **Number Pairs** | A memory game with number facts: turn over two cards, keep a sum and its answer (3 + 4 and 7). Most pairs wins. |
 | 🦊 **Fox and Geese** | One fox against thirteen geese. The geese try to trap the fox; the fox tries to catch them, or hold out until sunset. |
+| 🍪 **Munchy** | For little ones who can't read yet: Munchy says a letter or number and you feed him the right cookie. Learns letters, numbers, then picture words. |
+| 🐝 **Typing Garden** | Grow a flower with every key. Start with one finger, learn the home row, then travel an endless island map collecting friends, cartoons and badges. |
 | 💡 **Spark Valley** | For grown-ups: run an electric company against 2 or 3 computer players. Bid for power stations, buy fuel, wire up towns and light them. |
 | 🏝️ **Saltwind** | For grown-ups: settle an island against 2 or 3 computer players. Roll for resources, build trails, villages and towns, trade, and race to 10 points. |
 
@@ -26,7 +28,7 @@ the black window to stop.
 
 You need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) installed.
 
-Every game has the same buttons: Menu, New game, Undo, Hint (shows the move the
+The board games have the same buttons: Menu, New game, Undo, Hint (shows the move the
 Dragon would play), ⚙️ Settings, ❓ Rules (how to play, mid-game; the computer
 waits while it is open), sound on/off.
 
@@ -224,6 +226,112 @@ cat and mice, shark and fish, dinosaur and eggs. Helpers: **jumps** shows 💥
 where the fox can land and ⚠️ on geese in danger; **ways out** counts how many
 ways the fox can still go (red at 1); **last move**; **turn banner**; **fun
 effects**.
+
+## Typing Garden 🐝
+
+Pick a player and press **Play** with a physical QWERTY keyboard. Each correct
+key grows a flower. A missed key brings back the hint and leaves every flower
+in place. There's no countdown. **Menu** pauses a round and **Pick a lesson**
+lets you replay any of the 16 lessons.
+
+- Start with any finger. The first round takes just six key presses.
+- From lesson 4, feel the bumps on F and J. Follow the yellow finger on the
+  hands, then turn **Hints** off when you're ready.
+- Try home-row words, then reach for the top and bottom rows. The last two
+  lessons show words per minute. A personal best needs at least 90% accuracy.
+
+**Adventure map** opens automatically after all 16 lessons. You can also
+choose it from the menu at any time. The map climbs one level every two
+islands:
+
+1. Home row words, then top row words, then every letter.
+2. Little sentences, then full stops, then big letters with Shift.
+3. Commas, question marks and apostrophes.
+4. Little stories of three sentences, growing by one sentence every two
+   islands up to eight-sentence paragraphs. After that the map keeps going.
+
+After Home row words, each level ends with a 🏰 **level gate** on its last
+stop. The gate opens only when she hits its target: 90% right and 8 words a
+minute to leave Top row words, rising to 95% and 15 words a minute to leave
+Little stories. Miss it and she stays on the island to practise, then tries
+again. Long stories has no gate because it never ends.
+
+Each island has six stops: two practice rounds, a silly story, Key detective
+(the letters you've missed lately), a Speed sprint and a longer Treasure tale.
+A new key, such as the full stop or Shift, gets a short warm-up stop first.
+Finish a stop for one star, get 90% right for two, or get 95% right and beat
+your speed goal for three. The goal is one more than your usual speed over
+the last few rounds, so it grows as you get faster. Replays keep your best
+score.
+
+Every three new stops unlock a friend and a short cartoon. **My friends**
+lets you replay cartoons and pick a typing companion. The eight island themes
+and eight cartoons cycle as you travel.
+
+There are 52 badges for lessons, levels, streaks, accuracy, exploration and a
+speed ladder from 5 to 40 words a minute. **Players and stats** shows rounds,
+keys typed, map stops, longest streak and best speed. Guests share a badge
+book and map and skip personal stats. Typing Garden runs entirely in the
+browser.
+
+## Munchy 🍪
+
+A first letters-and-numbers game for children who can't read yet. Munchy, a
+hungry purple monster, says what he wants ("I'm hungry for letter B!") and
+the child taps the right cookie, or presses the key. Munchy eats it, says the
+letter and a picture word ("Bear starts with B!") and a star drops into the
+jar. Eight snacks make a snack time: about three minutes, then a sticker.
+Hats for Munchy unlock along the way. Tap Munchy or 🔊 to hear it again;
+after two misses the right cookie glows.
+
+Every snack time moves Munchy one stop along a path, and every four stops is
+a **level up**: a new place with its own scene and treats that move their
+own way (Cookie Kitchen, Apple Orchard with swaying apples, Froggy Pond with
+swimming fish, Balloon Fair, Bubble Beach, Snowy Mountain, Star Space), and
+a friend from the last place joins the trip. After Star Space the trip loops
+and the level keeps counting.
+
+- **ABC**: big letters first, starting with the letters in the player's
+  name. Once eight big letters are known, one little letter joins in.
+  Each three more familiar capitals bring in another lowercase letter
+  until all capitals have appeared. "Find every A!"
+  hides two or three right treats among six. Once there are enough familiar
+  letters, one turn per round asks what a picture word starts with. The
+  first tries offer two familiar letters. After a miss Munchy says the
+  answer, shows it with the picture and lights up the matching treat.
+- **123**: numbers 0 to 20, and counting things on a ten frame (tap each one
+  to count it out loud).
+- **🐱 cat**: build picture words from letter cookies. Opens once three words
+  can be made from known letters. Faint letters guide the first tries.
+
+Each first-try success earns a point and a miss costs one. Letters and picture
+matches need three points each. Numbers and words need four. Picture scores
+are separate, so a tricky picture never slows down new letters or locks words.
+Munchy gives practice turns to letters still being learned before reviewing
+familiar ones, with up to five on the go. **⚙️ Grown-ups** shows progress
+for each skill and lets you switch between the playful monster and gentle
+recordings, test the voice, or choose "zed" or "zee".
+
+Munchy's lines are recorded ahead of time with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M),
+an open-source voice model that runs on this computer, so the game needs no
+internet while playing. A line with no recording uses the browser's voice.
+To record new or changed lines (the first run downloads the 330 MB model):
+
+```
+cd frontend
+node tools/munchy-lines.mjs > tools/munchy-lines.json
+uv run --python 3.12 tools/munchy_voice.py
+uv run --python 3.12 tools/munchy_takes.py
+uv run --python 3.12 tools/munchy_monster.py
+uv run --python 3.12 tools/munchy_reactions.py
+```
+
+Add `--voice af_bella` (or another Kokoro voice) and `--redo` to change the
+base voice. The takes script records short phrases separately with af_heart.
+The monster script combines those takes into laughs, cheers and snack
+reactions, and gives each type of request its own rhythm and pitch.
+The reactions script adds alternate greetings, jokes and victory cheers
+with the sound effects baked in so they stop when Munchy stops speaking.
 
 ## Spark Valley 💡
 

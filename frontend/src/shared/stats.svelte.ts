@@ -3,6 +3,9 @@
 
 import type { Player } from './match.svelte';
 import { GUEST } from './stickers.svelte';
+import { persistedSettings } from './settings.svelte';
+import { freshTrail, type Trail } from '../games/typing/adventure';
+import { forgetProgress } from '../games/munchy/store.svelte';
 
 export interface Tally {
   won: number;
@@ -52,6 +55,40 @@ export function statsFor(owner: string, game: string): GameStats | null {
   return stats[owner]?.[game] ?? null;
 }
 
+// Solo practice has no opponent or win/loss record.
+interface TypingStats {
+  rounds: number;
+  keys: number;
+  bestStreak: number;
+  bestWpm: number;
+}
+
+const typing = persistedSettings<Record<string, TypingStats>>('playroom-typing', {});
+const trails = persistedSettings<Record<string, Trail>>('typing-trails', {});
+
+export function trailFor(owner: string): Trail {
+  return trails.settings[owner] ?? freshTrail;
+}
+
+export function saveTrail(owner: string, trail: Trail) {
+  trails.settings[owner] = trail;
+  trails.save();
+}
+
+export function typingStats(owner: string): TypingStats | undefined {
+  return typing.settings[owner];
+}
+
+export function recordTyping(owner: string, keys: number, streak: number, wpm: number) {
+  if (owner === GUEST) return;
+  const entry = (typing.settings[owner] ??= { rounds: 0, keys: 0, bestStreak: 0, bestWpm: 0 });
+  entry.rounds++;
+  entry.keys += keys;
+  entry.bestStreak = Math.max(entry.bestStreak, streak);
+  entry.bestWpm = Math.max(entry.bestWpm, wpm);
+  typing.save();
+}
+
 /** Count a finished game for each player in it who has a profile. */
 export function recordGame(result: FinishedGame) {
   for (const seat of [0, 1] as const) {
@@ -73,6 +110,11 @@ export function recordGame(result: FinishedGame) {
 /** A player was removed: clear their results. */
 export function forgetStats(owner: string) {
   delete stats[owner];
+  delete typing.settings[owner];
+  typing.save();
+  delete trails.settings[owner];
+  trails.save();
+  forgetProgress(owner);
   save();
 }
 

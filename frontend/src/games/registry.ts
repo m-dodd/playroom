@@ -1,5 +1,5 @@
-// The games on the shelf. To add a game, add an entry here (and its backend
-// GameDefinition in backend/src/playroom/games/). See docs/ADDING_A_GAME.md.
+// The games on the shelf. Board games also have a backend GameDefinition.
+// See docs/ADDING_A_GAME.md.
 
 import type { Component } from 'svelte';
 import type { Opponent } from '../shared/opponents';
@@ -29,9 +29,15 @@ import { OPPONENTS as SPARK_OPPONENTS, STICKERS as SPARK_STICKERS } from './spar
 import SaltwindGame from './saltwind/Game.svelte';
 import SaltwindHome from './saltwind/Home.svelte';
 import { OPPONENTS as SALTWIND_OPPONENTS, STICKERS as SALTWIND_STICKERS } from './saltwind/opponents.svelte';
+import TypingGame from './typing/Game.svelte';
+import TypingHome from './typing/Home.svelte';
+import { book as typingBook } from './typing/book.svelte';
+import MunchyGame from './munchy/Game.svelte';
+import MunchyHome from './munchy/Home.svelte';
+import { book as munchyBook } from './munchy/store.svelte';
 
 export interface ShelfGame {
-  key: string; // same as the backend's GameDefinition.key
+  key: string; // same as the backend's GameDefinition.key for board games
   title: string;
   icon: string;
   blurb: string;
@@ -108,6 +114,28 @@ export const GAMES: ShelfGame[] = [
     Game: FoxGame,
     opponents: FOX_OPPONENTS,
     stickers: FOX_STICKERS,
+  },
+  {
+    key: 'munchy',
+    title: 'Munchy',
+    icon: '🍪',
+    blurb: 'Feed Munchy letter and number cookies! Munchy talks, so no reading needed.',
+    color: '#c3a6ff',
+    Home: MunchyHome,
+    Game: MunchyGame,
+    opponents: [],
+    stickers: munchyBook,
+  },
+  {
+    key: 'typing',
+    title: 'Typing Garden',
+    icon: '🐝',
+    blurb: 'Find the keys, grow flowers and earn typing badges!',
+    color: '#81dfc3',
+    Home: TypingHome,
+    Game: TypingGame,
+    opponents: [],
+    stickers: typingBook,
   },
   {
     key: 'saltwind',

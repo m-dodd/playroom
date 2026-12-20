@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+frontend/tools/munchy-lines.json
+frontend/tools/munchy-takes/

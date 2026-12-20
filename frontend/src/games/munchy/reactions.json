@@ -1,5 +1,8 @@
 {
   "greetings": [
+    "monster-talk",
+    "monster-louder",
+    "monster-guess",
     "monster-rumble",
     "monster-listen"
   ],
@@ -17,7 +20,18 @@
     "monster-five",
     "monster-hungry"
   ],
+  "duets": [
+    "monster-full",
+    "monster-nope",
+    "monster-chew",
+    "monster-where",
+    "monster-ten",
+    "monster-wide",
+    "monster-attack",
+    "monster-helped"
+  ],
   "parties": [
+    "monster-sing",
     "monster-toes",
     "monster-dance"
   ]

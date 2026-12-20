@@ -66,7 +66,7 @@ function play(name: string, monster: boolean): Promise<boolean> {
   return new Promise(resolve => {
     const folder = monster ? 'monster' : 'voice';
     // Refresh previously cached clips when switching to the new performance.
-    const version = monster ? '?v=4' : '';
+    const version = monster ? '?v=5' : '';
     const audio = new Audio(`${import.meta.env.BASE_URL}munchy/${folder}/${name}.ogg${version}`);
     audio.preservesPitch = false;
     audio.playbackRate = monster ? 1 : 1.07;

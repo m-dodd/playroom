@@ -1,9 +1,30 @@
+# Dependencies & virtual environments
 node_modules/
-frontend/dist/
 .venv/
+
+# Build & frontend artifacts
+frontend/dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Python caches & tools
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 .ruff_cache/
+
+# Logs & local environment
+*.log
+.env
+.env.*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Munchy voice-generation intermediates (keep generated .ogg files)
 frontend/tools/munchy-lines.json
 frontend/tools/munchy-takes/

@@ -24,14 +24,22 @@ test('monster jokes rotate without replacing teaching or hint clips', async () =
     if (![...YUM, ...lines.hello(), ...lines.party()].includes(line)) assert.equal(pick(slug(line)), slug(line));
   }
   for (const [line, options] of [[lines.hello()[0], extra.greetings],
-    [lines.party()[0], [...extra.parties, slug(lines.party()[0])]],
-    [YUM[0], [...extra.snacks, ...YUM.map(slug)]]]) {
+    [lines.party()[0], [...extra.parties, slug(lines.party()[0])]]]) {
     let last;
     for (let round = 0; round < 3; round++) {
       const clips = options.map(() => pick(slug(line)));
+      if (!round) assert.equal(clips[0], options[0]);
       assert.notEqual(clips[0], last);
       assert.deepEqual(new Set(clips), new Set(options));
       last = clips.at(-1);
+    }
+  }
+  const turns = Array.from({ length: 96 }, () => pick(slug(YUM[0])));
+  for (const [options, every, offset] of [[extra.duets, 4, 0], [extra.snacks, 4, 2], [YUM.map(slug), 2, 1]]) {
+    const group = turns.filter((_, i) => i % every === offset);
+    for (let i = 0; i < group.length; i += options.length) {
+      assert.deepEqual(new Set(group.slice(i, i + options.length)), new Set(options));
+      if (i) assert.notEqual(group[i], group[i - 1]);
     }
   }
 });
